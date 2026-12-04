@@ -310,7 +310,7 @@ button:active{opacity:.6}
       <div class="sec">
       <div class="sec-title">写下一念<span class="side">任思绪漫游 · 我的日记本</span></div>
       <textarea id="roamInput" rows="4" placeholder="此刻有什么闪过，就记下什么…读的人是未来的自己，她会包容现在的你。" style="height:auto;font-size:13px"></textarea>
-      <div class="btn-row"><button class="pill" onclick="addRoam()">记下</button></div>
+      <div class="btn-row"><button class="chip" id="roamDateBtn" onclick="openDatePick('roamDate')">今天</button><button class="pill" onclick="addRoam()">记下</button></div>
       </div>
       <div class="sec">
       <div class="sec-title">走过的日子<span class="side">倒序 · 最近在上</span></div>
@@ -325,7 +325,7 @@ button:active{opacity:.6}
       <div class="sec">
       <div class="sec-title">收下<span class="side">★ 送进今日一句</span></div>
       <textarea id="collectInput" rows="2" placeholder="收下一句喜欢的话…" style="height:auto;font-size:13px"></textarea>
-      <div class="btn-row"><button class="pill" onclick="addCollect()">收下</button></div>
+      <div class="btn-row"><button class="chip" id="collectDateBtn" onclick="openDatePick('collectDate')">今天</button><button class="pill" onclick="addCollect()">收下</button></div>
       </div>
       <div class="sec">
       <div class="sec-title">收下的句子<span class="side">★ = 金句池</span></div>
@@ -519,6 +519,22 @@ button:active{opacity:.6}
     <div style="display:flex;gap:8px;margin-top:12px">
       <button class="s-pill alt" style="margin-top:0;flex:1" onclick="hideEmoPanel()">取消</button>
       <button class="s-pill" style="margin-top:0;flex:1" onclick="saveEmoPanel()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 日期选择弹层（自绘，与睡眠/情绪页日历同款格子） -->
+<div id="datePickPanel" style="display:none;position:fixed;inset:0;z-index:91;align-items:center;justify-content:center;background:rgba(40,37,32,.22)">
+  <div style="background:#fff;border-radius:16px;width:min(320px,90vw);padding:16px 14px 12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <button class="pg-back" style="width:26px;height:26px;font-size:14px" onclick="datePickShift(-1)">‹</button>
+      <span id="datePickLabel" style="font-size:13.5px;font-weight:600"></span>
+      <button class="pg-back" style="width:26px;height:26px;font-size:14px" onclick="datePickShift(1)">›</button>
+    </div>
+    <div id="datePickGrid"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+      <button class="act" onclick="datePickToday()">回到今天</button>
+      <button class="act" onclick="hideDatePick()">取消</button>
     </div>
   </div>
 </div>
@@ -1200,12 +1216,72 @@ function pickTo(target){
 window.pickTo=pickTo;
 
 /* ============ Wander ============ */
+/* 输入日期：按钮显示当前所选（默认今天），点开自绘日历弹层（与睡眠/情绪页同款格子） */
+var _entryDateSel={roamDate:'today',collectDate:'today'};
+var _datePickTarget=null,_datePickYm=null;
+function entryDate(elId){
+  var sel=_entryDateSel[elId]||'today';
+  if(sel!=='today')return sel;
+  return today();
+}
+function entryBtnLabel(elId){
+  var sel=_entryDateSel[elId]||'today';
+  if(sel==='today'){var n=new Date();return '今天 · '+pad2(n.getMonth()+1)+'.'+pad2(n.getDate())}
+  var d=new Date(sel);if(isNaN(d.getTime()))return '今天';
+  var wd=['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
+  return pad2(d.getMonth()+1)+'.'+pad2(d.getDate())+' '+wd;
+}
+function renderEntryDateBtn(elId){
+  var b=document.getElementById(elId+'Btn');if(!b)return;
+  b.textContent=entryBtnLabel(elId);
+  b.classList.toggle('on',(_entryDateSel[elId]||'today')!=='today');
+}
+function openDatePick(elId){
+  _datePickTarget=elId;
+  var sel=_entryDateSel[elId]||'today';
+  _datePickYm=sel==='today'?ymOf(today()):ymOf(sel);
+  document.getElementById('datePickPanel').style.display='flex';
+  renderDatePick();
+}
+window.openDatePick=openDatePick;
+function hideDatePick(){document.getElementById('datePickPanel').style.display='none';_datePickTarget=null}
+window.hideDatePick=hideDatePick;
+function datePickShift(d){
+  var p=_datePickYm.split('-');var dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1+d,1);
+  _datePickYm=dt.getFullYear()+'-'+pad2(dt.getMonth()+1);renderDatePick();
+}
+window.datePickShift=datePickShift;
+function setEntryDate(sel){
+  if(!_datePickTarget)return;
+  _entryDateSel[_datePickTarget]=sel;
+  renderEntryDateBtn(_datePickTarget);
+  hideDatePick();
+}
+window.setEntryDate=setEntryDate;
+function datePickToday(){setEntryDate(today())}
+window.datePickToday=datePickToday;
+function renderDatePick(){
+  if(!_datePickTarget)return;
+  var sel=_entryDateSel[_datePickTarget]||'today';
+  var p=_datePickYm.split('-');
+  document.getElementById('datePickLabel').textContent=parseInt(p[0],10)+'年'+parseInt(p[1],10)+'月';
+  function cell(ds,d2){
+    if(ds>today())return '<span class="cal-cell" style="opacity:.35;cursor:default;min-height:38px"><b>'+d2+'</b></span>';
+    var picked=sel===ds;
+    var inner=picked?'<b style="width:24px;height:24px;border-radius:50%;background:var(--brown);color:#fff;display:flex;align-items:center;justify-content:center">'+d2+'</b>':'<b>'+d2+'</b>';
+    return '<span class="cal-cell'+(ds===today()?' cal-today':'')+'" style="min-height:38px" onclick="setEntryDate(\''+ds+'\')">'+inner+'</span>';
+  }
+  document.getElementById('datePickGrid').innerHTML=monthGrid(_datePickYm,cell);
+}
+function resetEntryDate(elId){_entryDateSel[elId]='today';renderEntryDateBtn(elId)}
+window.resetEntryDate=resetEntryDate;
 function addRoam(){
   var i=document.getElementById('roamInput');var t=i.value.trim();if(!t){toast('先写点什么');return}
-  store.roam.unshift({id:uid(),date:today(),text:t});i.value='';save();renderRoam();toast('记下了')
+  store.roam.unshift({id:uid(),date:entryDate('roamDate'),text:t});i.value='';resetEntryDate('roamDate');save();renderRoam();toast('记下了')
 }
 function renderRoam(){
   var el=document.getElementById('roamList');
+  renderEntryDateBtn('roamDate');
   var dumpMarked=(store.dump||[]).map(function(x){var o=Object.assign({},x);o._src='dump';return o});
   var roamMarked=(store.roam||[]).map(function(x){var o=Object.assign({},x);o._src='roam';return o});
   var merged=dumpMarked.concat(roamMarked).sort(function(x,y){return (y.date||'').localeCompare(x.date||'')}).slice(0,80);
@@ -1229,10 +1305,11 @@ window.delRoam=delRoam;
 /* ============ Collect ============ */
 function addCollect(){
   var i=document.getElementById('collectInput');var t=i.value.trim();if(!t){toast('先输入内容');return}
-  store.collect.unshift({id:uid(),date:today(),text:t,src:'',quote:false});i.value='';save();renderCollect();toast('收下了')
+  store.collect.unshift({id:uid(),date:entryDate('collectDate'),text:t,src:'',quote:false});i.value='';resetEntryDate('collectDate');save();renderCollect();toast('收下了')
 }
 function renderCollect(){
   var el=document.getElementById('collectList');
+  renderEntryDateBtn('collectDate');
   function itemHtml(c){
     return '<div class="row"><span class="no">·</span><div class="txt"><div class="nm">'+esc(c.text)+'</div>'+
       '<div class="meta">'+archDay(c.date)+' · <button class="act" onclick="editItem(\''+c.id+'\',\'collect\')">编辑</button> · '+
