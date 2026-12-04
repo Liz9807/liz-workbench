@@ -309,7 +309,7 @@ button:active{opacity:.6}
     <div id="v-wander" style="display:none;flex-direction:column;flex:1">
       <div class="sec">
       <div class="sec-title">写下一念<span class="side">任思绪漫游 · 我的日记本</span></div>
-      <textarea id="roamInput" rows="4" placeholder="此刻有什么闪过，就记下什么…读的人是未来的自己，她会包容现在的你。"></textarea>
+      <textarea id="roamInput" rows="4" placeholder="此刻有什么闪过，就记下什么…读的人是未来的自己，她会包容现在的你。" style="height:auto;font-size:13px"></textarea>
       <div class="btn-row"><button class="pill" onclick="addRoam()">记下</button></div>
       </div>
       <div class="sec">
@@ -324,7 +324,7 @@ button:active{opacity:.6}
     <div id="v-collect" style="display:none;flex-direction:column;flex:1">
       <div class="sec">
       <div class="sec-title">收下<span class="side">★ 送进今日一句</span></div>
-      <textarea id="collectInput" rows="2" placeholder="收下一句喜欢的话…" style="height:auto"></textarea>
+      <textarea id="collectInput" rows="2" placeholder="收下一句喜欢的话…" style="height:auto;font-size:13px"></textarea>
       <div class="btn-row"><button class="pill" onclick="addCollect()">收下</button></div>
       </div>
       <div class="sec">
@@ -942,11 +942,6 @@ function mergeStore(remote){
     mergeKeyed(store.sleep.days,remote.sleep.days||{});
     store.sleep.rev=store.sleep.rev||{};
     mergeKeyed(store.sleep.rev,remote.sleep.rev||{});
-    store.sleep.tags=store.sleep.tags||{};
-    ['behavior','factors','body'].forEach(function(k){
-      store.sleep.tags[k]=store.sleep.tags[k]||[];
-      ((remote.sleep.tags||{})[k]||[]).forEach(function(t){if(store.sleep.tags[k].indexOf(t)<0)store.sleep.tags[k].push(t)});
-    });
     if(!store.sleep.intent&&remote.sleep.intent)store.sleep.intent=remote.sleep.intent;
     if(!store.sleep.pending&&remote.sleep.pending)store.sleep.pending=remote.sleep.pending;
   }
@@ -1852,39 +1847,27 @@ var SLP_ENERGY={bad:{t:'很差',c:'#A9A29A',bg:'#F1EFE8'},mid:{t:'中等',c:'#6B
 function slp(){
   store.sleep=store.sleep||{};
   store.sleep.days=store.sleep.days||{};
-  store.sleep.tags=store.sleep.tags||{};
-  store.sleep.tags.behavior=store.sleep.tags.behavior||['看书','泡脚','拉伸','学习','冥想','听播客','无屏幕30分钟'];
-  store.sleep.tags.factors=store.sleep.tags.factors||['晚饭太晚','午觉太久','前一晚睡太多','咖啡/茶','睡前刷手机','白天压力大','运动太晚','房间太热/冷','经期前？'];
-  store.sleep.tags.body=store.sleep.tags.body||['肩颈紧','头沉','眼皮肿','腰酸'];
-  /* v7h：标签池收敛回预设词——v7f 时期沉淀的自定义词从池中清掉（记录数据在 days 里不丢） */
-  var POOL={behavior:['看书','泡脚','拉伸','学习','冥想','听播客','无屏幕30分钟'],factors:['晚饭太晚','午觉太久','前一晚睡太多','咖啡/茶','睡前刷手机','白天压力大','运动太晚','房间太热/冷','经期前？'],body:['肩颈紧','头沉','眼皮肿','腰酸']};
-  Object.keys(POOL).forEach(function(k){
-    var cur=(store.sleep.tags[k]||[]).slice();
-    POOL[k].forEach(function(w){if(cur.indexOf(w)<0)cur.push(w)});
-    store.sleep.tags[k]=cur.filter(function(t){return POOL[k].indexOf(t)>-1});
-  });
+  /* v104：睡前行为 / 身体感受 / 影响因素三组标签下线，历史数据一并清除（相关内容可写进备注） */
+  delete store.sleep.tags;
   Object.keys(store.sleep.days).forEach(function(d){
     var v=store.sleep.days[d];
-    if(v&&v.factors)v.factors=v.factors.map(function(t){return (t==='经期？'||t==='经期')?'经期前？':t});
-    if(v&&v.body)v.body=v.body.map(function(t){return t==='眼睛干'?'眼皮肿':t});
-    if(v&&v.factors){v.factors=v.factors.map(function(t){return t==='天气？'?'天气':(t==='睡前喝太多水？'?'睡前喝水多':t)});v.factors=v.factors.filter(function(t,i,a){return a.indexOf(t)===i})}
-    if(v&&v.body){v.body=v.body.filter(function(t,i,a){return a.indexOf(t)===i})}
+    if(v){delete v.behavior;delete v.body;delete v.factors}
   });
   return store.sleep;
 }
 function slpYm(){return store.sMonth||ymOf(today())}
-function slpShift(d){var p=slpYm().split('-');var dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1+d,1);store.sMonth=dt.getFullYear()+'-'+pad2(dt.getMonth()+1);_slpDay=null;_slpAddKind=null;save();renderSleep()}
+function slpShift(d){var p=slpYm().split('-');var dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1+d,1);store.sMonth=dt.getFullYear()+'-'+pad2(dt.getMonth()+1);_slpDay=null;save();renderSleep()}
 window.slpShift=slpShift;
-function setSlpTab(t){store.sTab=t;_slpDay=null;_slpAddKind=null;save();renderSleep()}
+function setSlpTab(t){store.sTab=t;_slpDay=null;save();renderSleep()}
 window.setSlpTab=setSlpTab;
-var _slpDay=undefined,_slpDraft=null,_slpAddKind=null,_cityAdd=false;
+var _slpDay=undefined,_slpDraft=null,_cityAdd=false;
 function calcDur(bed,rise){if(!bed||!rise)return 0;var b=bed.split(':'),r=rise.split(':');var m=(parseInt(r[0],10)*60+parseInt(r[1],10))-(parseInt(b[0],10)*60+parseInt(b[1],10));if(m<=0)m+=1440;return m}
 function durTxt(m){if(!m)return '--';return Math.floor(m/60)+' 时 '+(m%60)+' 分'}
 function openSlpDay(ds){
   if(ds===_slpDay){_slpDay='__off__';_slpDraft=null;_cityAdd=false;renderSlpEditor();return}
-  _slpDay=ds;_slpAddKind=null;
+  _slpDay=ds;
   var v=slp().days[ds];
-  _slpDraft=JSON.parse(JSON.stringify(v||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',behavior:[],factors:[],body:[],note:'',city:'gz'}));
+  _slpDraft=JSON.parse(JSON.stringify(v||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',note:'',city:'gz'}));
   renderSlpEditor();
 }
 window.openSlpDay=openSlpDay;
@@ -1897,33 +1880,6 @@ function slpSyncTimes(){
 window.slpSyncTimes=slpSyncTimes;
 function slpSet(k,v){slpSyncTimes();_slpDraft[k]=(_slpDraft[k]===v?'':v);renderSlpEditor()}
 window.slpSet=slpSet;
-function toggleSlpTag(kind,t){slpSyncTimes();var arr=_slpDraft[kind]||[];var i=arr.indexOf(t);if(i>-1){arr.splice(i,1)}else{if(t.indexOf('？')<0){var q=arr.indexOf(t+'？');if(q>-1)arr.splice(q,1)}if(arr.indexOf(t)<0)arr.push(t)}_slpDraft[kind]=arr;renderSlpEditor()}
-window.toggleSlpTag=toggleSlpTag;
-function addSlpTag(kind){slpSyncTimes();_slpAddKind=kind;renderSlpEditor()}
-window.addSlpTag=addSlpTag;
-function confirmAddTag(){
-  var i=document.getElementById('slpNewTag');var t=i?i.value.trim():'';
-  if(!t){_slpAddKind=null;renderSlpEditor();return}
-  /* v7g：自定义词是临时项，只进当天记录，不进标签池；取消勾选即删除 */
-  if((_slpDraft[_slpAddKind]||[]).indexOf(t)<0)_slpDraft[_slpAddKind].push(t);
-  _slpAddKind=null;renderSlpEditor();
-}
-window.confirmAddTag=confirmAddTag;
-function slpChipsHtml(kind,label,hint){
-  var arr=_slpDraft[kind]||[];
-  var pool=(slp().tags[kind]||[]).slice();
-  var tags=pool.slice();
-  arr.forEach(function(t){if(tags.indexOf(t)<0)tags.push(t)});
-  var h='<div style="font-size:12px;color:var(--sub);margin-top:12px">'+label+'<span style="color:var(--faint)"> · '+hint+'</span></div><div style="margin-top:4px">';
-  h+=tags.map(function(t){var on=arr.indexOf(t)>-1;
-    var tmp=pool.indexOf(t)<0;
-    return '<span class="chip'+(on?' on':'')+'"'+(tmp?' style="border-style:dashed" title="临时项 · 取消勾选即删除"':'')+' onclick="toggleSlpTag(\''+kind+'\',\''+t+'\')">'+esc(t)+'</span>'}).join('');
-  h+='<span class="chip chip-add" onclick="addSlpTag(\''+kind+'\')">＋ 添加</span>';
-  if(_slpAddKind===kind){
-    h+='<span style="display:inline-flex;gap:6px;margin:0 0 6px;vertical-align:middle"><input type="text" id="slpNewTag" placeholder="自己加一项" style="width:130px;padding:4px 10px;font-size:13px" onkeydown="if(event.keyCode===13){event.preventDefault();confirmAddTag()}"><button class="pill" style="padding:4px 12px;font-size:12px" onclick="confirmAddTag()">加</button></span>';
-  }
-  return h+'</div>';
-}
 function pillRowHtml(key,opts,cur){
   return '<div class="pillrow">'+opts.map(function(o){
     return '<span class="pill3'+(cur===o[0]?' on':'')+'" onclick="slpSet(\''+key+'\',\''+o[0]+'\')">'+o[1]+'</span>'}).join('')+'</div>';
@@ -1931,11 +1887,10 @@ function pillRowHtml(key,opts,cur){
 function renderSlpEditor(){
   var el=document.getElementById('slpDayEditor');
   if(!_slpDay||_slpDay==='__off__'){el.style.display='none';return}
-  if(!_slpDraft)_slpDraft=JSON.parse(JSON.stringify(slp().days[_slpDay]||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',behavior:[],factors:[],body:[],note:'',city:'gz'}));
+  if(!_slpDraft)_slpDraft=JSON.parse(JSON.stringify(slp().days[_slpDay]||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',note:'',city:'gz'}));
   var d=_slpDraft;
   var h='<div class="sec" style="border-color:var(--brown);padding-bottom:12px">'+
    '<div class="sec-title">'+esc(archDay(_slpDay))+'<span class="side">能勾的都勾 · 30 秒</span></div>'+
-   slpChipsHtml('behavior','睡前行为','昨晚做了什么 · 可多选')+
    '<div style="display:flex;gap:10px;margin-top:12px">'+
      '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">上床</div><input type="time" id="slpBed" value="'+(d.bed||'')+'" onchange="slpSyncTimes()" style="width:100%;height:37px;font-size:15px;line-height:37px;padding:0 9px;text-align:center;-webkit-appearance:none;appearance:none;min-height:0;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"></div>'+
      '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">起床</div><input type="time" id="slpRise" value="'+(d.rise||'')+'" onchange="slpSyncTimes()" style="width:100%;height:37px;font-size:15px;line-height:37px;padding:0 9px;text-align:center;-webkit-appearance:none;appearance:none;min-height:0;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"></div>'+
@@ -1949,8 +1904,6 @@ function renderSlpEditor(){
    '</div>'+
    '<div style="font-size:12px;color:var(--sub);margin-top:12px">夜醒次数</div>'+
    pillRowHtml('wake',[['0','0'],['1','1'],['2','2'],['3+','3 次以上']],d.wake)+
-   slpChipsHtml('body','身体感受','可多选')+
-   slpChipsHtml('factors','影响因素','可多选 · 回想睡前流程')+
    '<div style="font-size:12px;color:var(--sub);margin:12px 0 4px">当晚所在城市 · 天气｜'+(function(){var v=slp().days[_slpDay]||{};if(v.weather)return '<span style="color:var(--ink)">'+v.weather.txt+' · '+((cityOf(v.city||'gz')||CITIES.gz).name)+'</span>';var st=_slpWStatus[_slpDay];if(st==='out')return '<span style="color:var(--faint)">超过 7 天，不再补抓</span>';if(st==='fail')return '<span style="color:var(--faint)">未取到 · 再点一次保存可重试</span>';return '<span style="color:var(--faint)">未取到</span>'})()+'</div>'+
    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">'+(function(){var cityOpts=[['gz','广州'],['fs','佛山']].concat((store.myCities||[]).map(function(c){return [c.id,c.name]}));var cur=d.city||'gz';var p=cityOpts.map(function(o){return '<span class="pill3'+(cur===o[0]?' on':'')+'" onclick="toggleCity(\''+o[0]+'\')">'+o[1]+'</span>'}).join('');p+='<span class="pill3'+(_cityAdd?' on':'')+'" onclick="addCityStart()">＋ 添加</span>';if(_cityAdd)p+='<div style="display:flex;gap:6px;margin-top:5px"><input id="cityNew" placeholder="输入城市名，如「长沙」" style="flex:1;font-family:inherit;font-size:12.5px;padding:7px 10px;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"><button class="pill" style="padding:6px 14px;font-size:12px;flex:none" onclick="confirmAddCity()">确认</button></div>';return p})()+'</div>'+
    '<div style="font-size:12px;color:var(--sub);margin-top:12px">备注 <span style="color:var(--faint)">可空</span></div>'+
@@ -1967,7 +1920,7 @@ window.clearSlpDay=clearSlpDay;
 function saveSlpDay(){
   slpSyncTimes();
   var d=_slpDraft;
-  var has=d.bed||d.rise||d.energy||d.state||d.ease||(d.wake!=='')||d.note||(d.behavior||[]).length||(d.factors||[]).length||(d.body||[]).length;
+  var has=d.bed||d.rise||d.energy||d.state||d.ease||(d.wake!=='')||d.note;
   var dayKey=_slpDay;
   if(has){d.durM=calcDur(d.bed,d.rise);d.city=d.city||'gz';slp().days[_slpDay]=d}
   else{delete slp().days[_slpDay]}
@@ -2077,8 +2030,7 @@ function prevYm(ym){var p=ym.split('-');var dt=new Date(parseInt(p[0],10),parseI
 function monthStats(ym){
   var s=slp();var days=Object.keys(s.days).filter(function(d){return d.slice(0,7)===ym}).sort();
   var st={n:days.length,beds:[],rises:[],durM:0,durN:0,wake:0,wakeN:0,wokeN:0,
-    buckets:{'9':0,'79':0,'57':0,'5':0},state:{good:0,ok:0,bad:0},ease:0,energy:{bad:0,mid:0,good:0},
-    bodyCount:{},goodFactors:{},badFactors:{}};
+    buckets:{'9':0,'79':0,'57':0,'5':0},state:{good:0,ok:0,bad:0},ease:0,energy:{bad:0,mid:0,good:0}};
   days.forEach(function(d){
     var v=s.days[d]||{};
     if(v.bed)st.beds.push(v.bed);
@@ -2089,11 +2041,6 @@ function monthStats(ym){
     if(v.state&&st.state[v.state]!=null)st.state[v.state]++;
     if(v.ease==='easy')st.ease++;
     if(v.energy&&st.energy[v.energy])st.energy[v.energy]++;
-    (v.body||[]).forEach(function(t){st.bodyCount[t]=(st.bodyCount[t]||0)+1});
-    var fs=(v.factors||[]).slice();
-    if(v.weather&&v.weather.rain>0)fs.push('下雨天');
-    if(v.state==='good')fs.forEach(function(t){st.goodFactors[t]=(st.goodFactors[t]||0)+1});
-    if(v.state==='bad')fs.forEach(function(t){st.badFactors[t]=(st.badFactors[t]||0)+1});
   });
   return st;
 }
@@ -2104,8 +2051,13 @@ function statCard(lbl,val,dl){
   return '<div class="stat-card"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div><div class="dl" style="color:'+cl+'">'+(dl||'')+'</div></div>';
 }
 function bucketHtml(lbl,n){return '<span style="flex:1;text-align:center;font-size:11.5px;padding:5px 0;background:#f6f5f1;border-radius:8px;color:var(--sub);min-width:66px">'+lbl+'　'+n+' 天</span>'}
-function topN(obj,n){return Object.keys(obj).sort(function(a,b){return obj[b]-obj[a]}).slice(0,n).map(function(k){return esc(k)+' '+obj[k]}).join(' · ')||'—'}
-function rngOf(arr){if(!arr.length)return '—';var a=arr.slice().sort();return a[0]+' – '+a[a.length-1]}
+function rngOf(arr){
+  if(!arr||!arr.length)return '—';
+  /* 时间跨午夜：12 点前的按次日算（+1440），排序后再取模回 HH:MM */
+  var a=arr.slice().map(function(t){var p=String(t).split(':');var m=parseInt(p[0],10)*60+parseInt(p[1],10);if(m<720)m+=1440;return m}).sort(function(x,y){return x-y});
+  function f(m){m%=1440;return pad2(Math.floor(m/60))+':'+pad2(m%60)}
+  return f(a[0])+' – '+f(a[a.length-1]);
+}
 function saveSlpRev(ym,k,v){var s=slp();s.rev=s.rev||{};s.rev[ym]=s.rev[ym]||{};s.rev[ym][k]=v;save()}
 window.saveSlpRev=saveSlpRev;
 function makeSlpDraft(ym){
@@ -2158,7 +2110,7 @@ function openSlpWoopEdit(ym){
   var rv=(slp().rev||{})[ym]||{};
   var hasD=!!(rv.draftO||rv.draftG||rv.draftR);
   document.getElementById('slpPanelTitle').textContent='WOOP · 编辑';
-  document.getElementById('slpPanelBody').innerHTML='<div style="font-size:12px;color:var(--sub);margin:6px 0 4px">障碍：这个月卡住你的是什么？可从原因分析里挑</div><textarea id="slpPanelO" rows="2">'+esc(hasD?(rv.draftO||''):(rv.woopO||''))+'</textarea><div style="font-size:12px;color:var(--sub);margin:8px 0 4px">下阶段目标：一句话，会显示在置顶卡</div><textarea id="slpPanelG" rows="2">'+esc(hasD?(rv.draftG||''):(rv.woopG||''))+'</textarea><div style="font-size:12px;color:var(--sub);margin:8px 0 4px">计划：如果…那么…，一行一条</div><textarea id="slpPanelR" rows="3">'+esc(hasD?(rv.draftR||''):(rv.woopR||''))+'</textarea>'+panelBtns(hasD);
+  document.getElementById('slpPanelBody').innerHTML='<div style="font-size:12px;color:var(--sub);margin:6px 0 4px">障碍：这个月卡住你的是什么？可从打卡记录里挑</div><textarea id="slpPanelO" rows="2">'+esc(hasD?(rv.draftO||''):(rv.woopO||''))+'</textarea><div style="font-size:12px;color:var(--sub);margin:8px 0 4px">下阶段目标：一句话，会显示在置顶卡</div><textarea id="slpPanelG" rows="2">'+esc(hasD?(rv.draftG||''):(rv.woopG||''))+'</textarea><div style="font-size:12px;color:var(--sub);margin:8px 0 4px">计划：如果…那么…，一行一条</div><textarea id="slpPanelR" rows="3">'+esc(hasD?(rv.draftR||''):(rv.woopR||''))+'</textarea>'+panelBtns(hasD);
   document.getElementById('slpPanel').style.display='flex';
 }
 function panelBtns(hasD){
@@ -2196,30 +2148,23 @@ function renderSlpReview(){
   var pAvgWake=pst.wakeN?Math.round(pst.wake/pst.wakeN*10)/10:0;
   function dl(a,b,unit){if(!b)return '';var d2=Math.round((a-b)*10)/10;return (d2>=0?'▲ +':'▼ ')+d2+unit}
   var goodN=st.state.good||0,pGoodN=pst.state.good||0;
-  var topBody=Object.keys(st.bodyCount).sort(function(a,b){return st.bodyCount[b]-st.bodyCount[a]})[0];
   var h='<div class="sec"><div class="sec-title">与上月比<span class="side">'+pm+' → '+ym+'</span></div>'+
-   '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">'+
+   '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px">'+
    statCard('时长',avgDur?avgDur+' 时':'—',pAvgDur?dl(avgDur,pAvgDur,'时'):'')+
    statCard('睡得好',st.n?goodN+' 天':'—',pst.n?dl(goodN,pGoodN,'天'):'')+
    statCard('夜醒均值',st.wakeN?avgWake+' 次':'—',pAvgWake?dl(avgWake,pAvgWake,'次'):'')+
-   statCard('身体',st.n?(topBody||'—'):'—',st.n+' 天有记录')+
    '</div></div>';
   h+='<div class="sec"><div class="sec-title">1　作息怎么样</div>'+
    '<div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap">'+
    '<span style="flex:1;text-align:center;font-size:11.5px;padding:5px 0;background:#f6f5f1;border-radius:8px;color:var(--sub);min-width:110px">睡觉 '+rngOf(st.beds)+'</span>'+
    '<span style="flex:1;text-align:center;font-size:11.5px;padding:5px 0;background:#f6f5f1;border-radius:8px;color:var(--sub);min-width:110px">起床 '+rngOf(st.rises)+'</span></div>'+
    '<div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap">'+
-   bucketHtml('≥9 时',st.buckets['9'])+bucketHtml('7–9 时',st.buckets['79'])+bucketHtml('5–7 时',st.buckets['57'])+bucketHtml('≤5 时',st.buckets['5'])+'</div>'+'<div style="font-size:11.5px;color:var(--sub);margin-top:7px">'+(function(){var bm=(st.beds||[]).map(function(t){var p=t.split(':');return parseInt(p[0],10)*60+parseInt(p[1],10)});if(!bm.length)return '上床波动 —';var bAvg=bm.reduce(function(x,y){return x+y},0)/bm.length;var bDev=Math.round(bm.reduce(function(x,y){return x+Math.abs(y-bAvg)},0)/bm.length);var inR1=bm.filter(function(x){return Math.abs(x-bAvg)<=60}).length;return '上床波动 ±'+bDev+' 分 · '+inR1+' 天在 ±1 时内'})()+'</div></div>';
+   bucketHtml('≥9 时',st.buckets['9'])+bucketHtml('7–9 时',st.buckets['79'])+bucketHtml('5–7 时',st.buckets['57'])+bucketHtml('≤5 时',st.buckets['5'])+'</div>'+'<div style="font-size:11.5px;color:var(--sub);margin-top:7px">'+(function(){var n=(st.beds||[]).length;if(n<3)return '上床时间分散，暂看不出规律';var mins=st.beds.map(function(t){var p=t.split(':');var m=parseInt(p[0],10)*60+parseInt(p[1],10);if(m<720)m+=1440;return m});var buckets={};mins.forEach(function(m){var b=Math.floor(m/60)%24;var key=pad2(b)+':00–'+pad2((b+1)%24)+':00';buckets[key]=(buckets[key]||0)+1});var best=null,bestN=0;Object.keys(buckets).forEach(function(k){if(buckets[k]>bestN){bestN=buckets[k];best=k}});if(bestN/n>=0.4)return '上床集中在 '+best+'（'+bestN+'/'+n+' 天）';return '上床时间分散，暂看不出规律'})()+'</div></div>';
   h+='<div class="sec"><div class="sec-title">2　状态怎么样</div>'+
    '<div style="display:flex;gap:5px;flex-wrap:wrap">'+
    bucketHtml('睡得好',st.state.good)+bucketHtml('还行',st.state.ok)+bucketHtml('不好',st.state.bad)+'</div>'+
    '<div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">'+
    bucketHtml('入睡容易',st.ease)+bucketHtml('有夜醒',st.wokeN)+bucketHtml('记了',st.n)+'</div></div>';
-  h+='<div class="sec"><div class="sec-title">3　原因分析</div>'+
-   '<div style="display:flex;gap:9px;flex-wrap:wrap">'+
-   '<div style="flex:1;min-width:150px;background:#f6f5f1;border-radius:10px;padding:9px 11px"><div style="font-size:11px;color:var(--faint)">睡得不好的日子反复出现</div><div style="font-size:12.5px;line-height:1.9;margin-top:4px;color:var(--sub)">'+topN(st.badFactors,4)+'</div></div>'+
-   '<div style="flex:1;min-width:150px;background:#f6f5f1;border-radius:10px;padding:9px 11px"><div style="font-size:11px;color:var(--faint)">睡得好的日子反复出现</div><div style="font-size:12.5px;line-height:1.9;margin-top:4px;color:var(--sub)">'+topN(st.goodFactors,4)+'</div></div>'+
-   '</div></div>';
   /* 本月趋势（SVG 折线） */
   var dim=new Date(parseInt(ym.slice(0,4),10),parseInt(ym.slice(5,7),10),0).getDate();
   var W=340,H=130,padL=18,padR=8,padT=10,padB=20,y0=4,y1=10;
@@ -2496,7 +2441,7 @@ function doExport(range,label){
     var sp=slp();var any=false;
       var sd=Object.keys(sp.days||{}).sort().filter(function(d){return inRangeDate(d)});if(sd.length){
         L.push('## 睡眠 · 每日打卡');L.push('> 贴入知识库 Self《身体·运动·表达》· 作息与身体信号');L.push('');any=true;
-        var durSum=0,durN=0,beds=[],wakeSum=0;var en={bad:0,mid:0,good:0},stn={good:0,ok:0,bad:0},ea={easy:0,mid:0,hard:0};var bodyC={},facC={};
+        var durSum=0,durN=0,beds=[],wakeSum=0;var en={bad:0,mid:0,good:0},stn={good:0,ok:0,bad:0},ea={easy:0,mid:0,hard:0};
         sd.forEach(function(d){var v=sp.days[d]||{};
           if(v.durM){durSum+=v.durM;durN++}
           if(v.bed)beds.push(v.bed);
@@ -2504,18 +2449,13 @@ function doExport(range,label){
           if(v.energy&&en[v.energy]!=null)en[v.energy]++;
           if(v.state&&stn[v.state]!=null)stn[v.state]++;
           if(v.ease&&ea[v.ease]!=null)ea[v.ease]++;
-          (v.body||[]).forEach(function(t){bodyC[t]=(bodyC[t]||0)+1});
-          (v.factors||[]).forEach(function(t){facC[t]=(facC[t]||0)+1});
         });
         beds.sort();
         var med=beds.length?beds[Math.floor(beds.length/2)]:'--';
-        function freq(o){return Object.keys(o).sort(function(a,b){return o[b]-o[a]}).map(function(t){return t+' '+o[t]}).join(' · ')||'—'}
         var avg=durN?Math.floor(durSum/durN/60)+'时'+Math.round(durSum/durN%60)+'分':'--';
         L.push('> 本月统计（'+sd.length+' 天）');
         L.push('> 应记 '+sd.length+' 天 · 平均 '+avg+' · 上床中位 '+med+' · 夜醒合计 '+wakeSum+' 次');
         L.push('> 精力：差 '+en.bad+' / 中 '+en.mid+' / 好 '+en.good+'　状态：好 '+stn.good+' / 还行 '+stn.ok+' / 不好 '+stn.bad+'　入睡：易 '+ea.easy+' / 一般 '+ea.mid+' / 难 '+ea.hard);
-        L.push('> 身体频次：'+freq(bodyC));
-        L.push('> 因素频次：'+freq(facC));
         L.push('');
       }
     Object.keys(sp.days||{}).sort().forEach(function(d){
@@ -2527,8 +2467,6 @@ function doExport(range,label){
       if(v.state)parts.push('状态'+({good:'好',ok:'还行',bad:'不好'}[v.state]));
       if(v.ease)parts.push('入睡'+({easy:'易',mid:'一般',hard:'难'}[v.ease]));
       if(v.wake)parts.push('夜醒 '+v.wake);
-      if((v.body||[]).length)parts.push('身体：'+v.body.join('、'));
-      if((v.factors||[]).length)parts.push('因素：'+v.factors.join('、'));
       if(v.note)parts.push('备注：'+v.note);
       if(v.weather)parts.push(v.weather.txt);
       L.push('- '+d+' '+parts.join(' · '));cnt++;
