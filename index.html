@@ -1997,7 +1997,7 @@ function renderSlpEditor(){
      (_cityAdd?'<div style="display:flex;gap:6px;margin-top:6px"><input id="cityNew" placeholder="输入城市名，如「长沙」" style="flex:1;font-family:inherit;font-size:12.5px;padding:7px 10px;border:1px solid var(--line);background:#fff;border-radius:999px;outline:none;color:var(--ink)"><button class="pill" style="padding:6px 14px;font-size:12px;flex:none" onclick="confirmAddCity()">确认</button></div>':'')+
      '<div class="wxbox">'+
      '<div class="wxmain">'+(function(){var v=slp().days[_slpDay]||{};var st=_slpWStatus[_slpDay];if(v.weather)return v.weather.txt;if(st==='notime')return '缺上床/起床时间 · 补齐后保存或补抓';if(st==='fail')return '未取到 · 可点下方补抓';return '未取到 · 保存后自动抓取'})()+'</div>'+
-     '<div class="wxsub">'+(function(){var v=slp().days[_slpDay]||{};if(v.weather)return '体感'+(v.weather.app==null?'--':v.weather.app+'°C')+' · 湿度'+(v.weather.hum==null?'--':v.weather.hum+'%');return ''})()+
+     '<div class="wxsub">'+(function(){var v=slp().days[_slpDay]||{};if(v.weather)return v.weather.sub||'';return ''})()+
        (slp().days[_slpDay]?'<button class="wxbtn" onclick="refetchSlpWeather()">补抓天气</button>':'')+
      '</div>'+
    '</div>'+
@@ -2098,6 +2098,32 @@ function shiftDate(ds,n){
   d.setDate(d.getDate()+n);
   return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 }
+function dtShift(dt,h){
+  var d=new Date(dt);
+  d.setMinutes(d.getMinutes()+Math.round((h||0)*60));
+  return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes());
+}
+/* 取与 [start,end] 有交集的小时点（overlap=true）或落在区间内的小时点 */
+function idxBetween(times,start,end,overlap){
+  var idx=[];
+  (times||[]).forEach(function(t,k){
+    if(overlap){if(t<=end&&dtShift(t,1)>start)idx.push(k)}
+    else if(t>=start&&t<=end)idx.push(k);
+  });
+  return idx;
+}
+function maxHourDelta(arr,idx){
+  var out=null;
+  for(var k=1;k<(idx||[]).length;k++){
+    var a=arr&&arr[idx[k-1]],b=arr&&arr[idx[k]];
+    if(typeof a==='number'&&isFinite(a)&&typeof b==='number'&&isFinite(b)){
+      var dd=Math.abs(b-a);
+      if(out==null||dd>out)out=dd;
+    }
+  }
+  return out;
+}
+function r1(x){return x==null?null:Math.round(x*10)/10}
 /* 睡眠记录日 ds 表示「那天早上醒来」；上床在 ds 前夜或 ds 凌晨，起床在 ds */
 function slpWindow(ds,bed,rise){
   if(!bed||!rise)return null;
@@ -2107,7 +2133,9 @@ function slpWindow(ds,bed,rise){
   var rs=(r[0].length<2?'0'+r[0]:r[0])+':'+r[1];
   var sameDay=bs<rs; /* 23:00→07:00 跨夜；01:30→08:00 当日凌晨 */
   var startDs=sameDay?ds:shiftDate(ds,-1);
-  return {startDs:startDs,endDs:ds,start:startDs+'T'+bs,end:ds+'T'+rs,bed:bs,rise:rs};
+  /* 白天热负荷看“入睡前那个白天”：23:00 睡→当天；01:30 睡→前一天白天 */
+  var dayDs=parseInt(bs,10)<12?shiftDate(startDs,-1):startDs;
+  return {startDs:startDs,endDs:ds,start:startDs+'T'+bs,end:ds+'T'+rs,bed:bs,rise:rs,dayDs:dayDs};
 }
 function slpStats(arr,idxs,mode){
   var vals=(arr||[]).filter(function(_,k){return idxs.indexOf(k)>-1&&typeof arr[k]==='number'&&isFinite(arr[k])});
@@ -2130,22 +2158,48 @@ function fetchWeatherFor(ds,city,retry){
   var c=cityOf(city)||CITIES.gz;
   var u='https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+
    '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code'+
-   '&start_date='+win.startDs+'&end_date='+win.endDs+'&timezone=Asia%2FShanghai';
+   '&start_date='+win.dayDs+'&end_date='+win.endDs+'&timezone=Asia%2FShanghai';
   fetch(u).then(function(r){return r.json()}).then(function(j){
     var H=j.hourly||{};var times=H.time||[];
-    var i0=0;while(i0<times.length&&times[i0]<win.start)i0++;
-    var i1=times.length-1;while(i1>=0&&times[i1]>win.end)i1--;
-    if(i1<i0){_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 时段天气未取到，可稍后补抓');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000);return}
-    var idx=[];for(var k=i0;k<=i1;k++)idx.push(k);
+    /* 睡眠时段：取与上床→起床有交集的小时点，避免 22:30 上床漏掉 22 点 */
+    var idx=idxBetween(times,win.start,win.end,true);
+    if(!idx.length){_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 时段天气未取到，可稍后补抓');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000);return}
     var tavg=slpStats(H.temperature_2m,idx),tmin=slpStats(H.temperature_2m,idx,'min'),tmax=slpStats(H.temperature_2m,idx,'max');
     var app=slpStats(H.apparent_temperature,idx),hum=slpStats(H.relative_humidity_2m,idx),rain=slpStats(H.precipitation,idx,'sum')||0;
     var code=slpStats(H.weather_code,idx,'mode');
     if(tavg==null||tmin==null||tmax==null){_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 时段天气未取到，可稍后补抓');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000);return}
+    /* 白天热负荷：入睡前那个白天的 09:00–18:00 */
+    var dayIdx=idxBetween(times,win.dayDs+'T09:00',win.dayDs+'T18:00',false);
+    var dayAvg=slpStats(H.temperature_2m,dayIdx),dayMin=slpStats(H.temperature_2m,dayIdx,'min'),dayMax=slpStats(H.temperature_2m,dayIdx,'max');
+    var dayHum=slpStats(H.relative_humidity_2m,dayIdx);
+    /* 睡前环境：上床前 3h / 6h */
+    var pre3Idx=idxBetween(times,dtShift(win.start,-3),win.start,false);
+    var pre6Idx=idxBetween(times,dtShift(win.start,-6),win.start,false);
+    var pre3Avg=slpStats(H.temperature_2m,pre3Idx),pre3App=slpStats(H.apparent_temperature,pre3Idx),pre3Hum=slpStats(H.relative_humidity_2m,pre3Idx);
+    var pre6Avg=slpStats(H.temperature_2m,pre6Idx);
+    /* 入睡过渡：睡前 2h 均温 → 入睡后 2h 均温（正数=降温） */
+    var pre2Idx=idxBetween(times,dtShift(win.start,-2),win.start,false);
+    var post2End=win.end<dtShift(win.start,2)?win.end:dtShift(win.start,2);
+    var post2Idx=idxBetween(times,win.start,post2End,false);
+    var pre2=slpStats(H.temperature_2m,pre2Idx),post2=slpStats(H.temperature_2m,post2Idx);
+    var transDrop=(pre2!=null&&post2!=null)?pre2-post2:null;
     var w={kind:'hours',from:win.startDs+' '+win.bed,to:ds+' '+win.rise,
-      tavg:Math.round(tavg*10)/10,app:app==null?null:Math.round(app*10)/10,
-      tmin:Math.round(tmin),tmax:Math.round(tmax),
-      hum:hum==null?null:Math.round(hum),rain:Math.round(rain*10)/10,code:code};
+      tavg:r1(tavg),app:r1(app),tmin:Math.round(tmin),tmax:Math.round(tmax),
+      hum:hum==null?null:Math.round(hum),rain:r1(rain),code:code,
+      /* 夜间波动 */
+      swing:r1(tmax-tmin),maxDelta:r1(maxHourDelta(H.temperature_2m,idx)),
+      /* 白天热负荷 */
+      dayAvg:r1(dayAvg),dayMin:r1(dayMin),dayMax:r1(dayMax),dayHum:dayHum==null?null:Math.round(dayHum),
+      /* 睡前环境与入睡过渡 */
+      pre3Avg:r1(pre3Avg),pre3App:r1(pre3App),pre3Hum:pre3Hum==null?null:Math.round(pre3Hum),
+      pre6Avg:r1(pre6Avg),transPre:r1(pre2),transPost:r1(post2),transDrop:r1(transDrop)};
     w.txt=win.bed+'–'+win.rise+' 均'+w.tavg+'°C（'+w.tmin+'~'+w.tmax+'°C）· '+(WCODE[w.code]||'')+(w.rain>0?' · 降水'+w.rain+'mm':'');
+    var sub=[];
+    if(w.dayMin!=null&&w.dayMax!=null)sub.push('白天'+w.dayMin+'~'+w.dayMax+'°C');
+    if(w.pre3Avg!=null)sub.push('睡前3h均'+w.pre3Avg+'°C');
+    if(w.app!=null)sub.push('体感'+w.app+'°C');
+    if(w.hum!=null)sub.push('湿度'+w.hum+'%');
+    w.sub=sub.join(' · ');
     var v=slp().days[ds];
     if(v){v.weather=w;_slpWStatus[ds]='ok';save();renderSelfCare();toast('已记录 · 时段天气已取')}
   }).catch(function(e){console.warn('weather fetch fail',e);_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 时段天气未取到，可稍后补抓');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000)})
@@ -2413,7 +2467,17 @@ function doExport(range,label){
       if(v.nosnooze)parts.push('不赖床');
       if(v.period)parts.push('经期中');
       if(v.note)parts.push('备注：'+v.note);
-      if(v.weather)parts.push(v.weather.txt);
+      if(v.weather){
+        parts.push(v.weather.txt);
+        var wx=v.weather;var wparts=[];
+        if(wx.dayMin!=null&&wx.dayMax!=null)wparts.push('白天'+wx.dayMin+'~'+wx.dayMax+'°C');
+        if(wx.pre3Avg!=null)wparts.push('睡前3h均'+wx.pre3Avg+'°C');
+        if(wx.pre6Avg!=null)wparts.push('睡前6h均'+wx.pre6Avg+'°C');
+        if(wx.swing!=null)wparts.push('夜间温差'+wx.swing+'°C');
+        if(wx.maxDelta!=null)wparts.push('最大小时变化'+wx.maxDelta+'°C');
+        if(wx.transDrop!=null)wparts.push((wx.transDrop>=0?'入睡降温':'入睡升温')+Math.abs(wx.transDrop)+'°C');
+        if(wparts.length)parts.push(wparts.join(' · '));
+      }
       L.push('- '+d+' '+parts.join(' · '));cnt++;
     });
     if(any)L.push('');
