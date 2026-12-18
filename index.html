@@ -592,6 +592,9 @@ button:active{opacity:.6}
 (function(){
 /* ============ 基础 ============ */
 var KEY='liz-workbench-v2';
+/* v112：v106 一次性清除的截止日固定为常量，不再用「首次进入那天的 today()」，
+   否则晚升级的设备会把本地 today 当截止日，把云端更早几天的新记录误判为旧数据挡在回流之外 */
+var SLP_PURGE_CUTOFF='2026-12-14';
 var storageFail=false,storageWarned=false;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function pad2(x){return ('0'+x).slice(-2)}
@@ -739,8 +742,8 @@ function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.c
   clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show')},1900)}
 function warnStorage(){if(storageWarned)return;storageWarned=true;
   setTimeout(function(){toast('此预览环境无法本地存储，数据仅本次有效；部署后即可保存')},400)}
-function save(){if(storageFail){warnStorage();return}
-  try{localStorage.setItem(KEY,JSON.stringify(store));pushSoon()}catch(e){storageFail=true;warnStorage()}}
+function save(){if(storageFail){warnStorage();return false}
+  try{localStorage.setItem(KEY,JSON.stringify(store));pushSoon();return true}catch(e){storageFail=true;warnStorage();return false}}
 function load(){try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);store=Object.assign(store,o)}}catch(e){storageFail=true}}
 
 /* ============ 云端同步（Gist） ============ */
@@ -946,10 +949,11 @@ function mergeStore(remote){
   if(remote.sleep){
     store.sleep=store.sleep||{};
     if(store.sleep._purgedV106){
-      /* v106：旧睡眠数据已删除，云端早于清除日的数据不回流；之后的新记录仍可合并 */
-      var cutoff=store.sleep._purgedV106;
+      /* v112：截止日固定为常量，不再读设备本地写入的 today；
+         只挡 12-14 之前的真正旧数据，清除日当天及之后的新记录一律回流 */
+      var cutoff=SLP_PURGE_CUTOFF;
       Object.keys(remote.sleep.days||{}).forEach(function(d){
-        if(d<=cutoff)return;
+        if(d<cutoff)return;
         store.sleep.days=store.sleep.days||{};
         if(!store.sleep.days[d])store.sleep.days[d]=remote.sleep.days[d];
       });
@@ -1049,6 +1053,7 @@ function showSync(){
       '<div class="s-row"><span class="s-key">上次同步</span><span class="s-val">'+timeAgo(lastTs)+'</span></div>'+
       '<button class="s-pill" onclick="manualSync()">立即同步</button>'+
       '<button class="s-pill alt" onclick="pullFromCloud()">从云端拉取</button>'+
+      '<button class="s-pill alt" onclick="recoverSleepHistory()">找回睡眠历史（14–16号）</button>'+
       '<button class="s-pill danger" onclick="disconnectSync()">关闭同步</button>';
   }
   document.getElementById('syncPanel').style.display='flex';
@@ -1071,6 +1076,44 @@ async function pullFromCloud(){
   await pullGist();
   showSync();
 }
+/* v112：从 Gist 历史版本里找回被误挡掉的睡眠记录（只补本地缺失的日期，不覆盖已有） */
+async function recoverSleepHistory(){
+  var token=getToken(), gistId=getGistId();
+  if(!token||!gistId){toast('请先配置同步');return}
+  setSyncStatus('syn');
+  toast('正在扫描云端历史版本…');
+  try{
+    var H={'Authorization':'token '+token,'Accept':'application/vnd.github+json'};
+    var mresp=await fetch('https://api.github.com/gists/'+gistId,{headers:H});
+    if(!mresp.ok){setSyncStatus('err');toast('读取历史失败：'+mresp.status);return}
+    var meta=await mresp.json();
+    var vers=(meta.history||[]).map(function(h){return h.version}).slice(0,60);
+    var want=['2026-12-14','2026-12-15','2026-12-16'];
+    var found={};
+    for(var i=0;i<vers.length;i++){
+      var r=await fetch('https://api.github.com/gists/'+gistId+'/'+vers[i],{headers:H});
+      if(!r.ok)continue;
+      var g=await r.json();
+      var gf=g.files&&g.files['planet.json'];
+      if(!gf)continue;
+      var obj=null;try{obj=JSON.parse(gf.content)}catch(pe){continue}
+      var days=obj&&obj.sleep&&obj.sleep.days||{};
+      want.forEach(function(d){if(days[d]&&!found[d])found[d]=days[d]});
+      if(Object.keys(found).length===want.length)break;
+    }
+    var got=Object.keys(found);
+    if(!got.length){setSyncStatus('ok');toast('历史版本里没找到 14–16 号记录');return}
+    slp();
+    var added=0;
+    got.forEach(function(d){if(!store.sleep.days[d]){store.sleep.days[d]=found[d];added++}});
+    if(added){save();try{renderSelfCare()}catch(e){};pushSoon()}
+    setSyncStatus('ok');showSync();
+    toast(added?('找回 '+added+' 天：'+got.join('、')):'这几天本地已有记录');
+  }catch(e){
+    console.error('recoverSleepHistory',e);setSyncStatus('err');toast('找回失败：'+e.message);
+  }
+}
+window.recoverSleepHistory=recoverSleepHistory;
 function disconnectSync(){
   if(!confirm('确定关闭同步？本地数据保留，但不会自动上传。'))return;
   clearSync();
@@ -1932,17 +1975,18 @@ window.renderSelfCare=renderSelfCare;
 
 /* ============ 睡眠追踪 Sleep Tracker ============ */
 var SLP_ENERGY={bad:{t:'很差',c:'#A9A29A',bg:'#F1EFE8'},mid:{t:'中等',c:'#6B8F6B',bg:'#EAF3DE'},good:{t:'很好',c:'#4A7BA7',bg:'#E6F1FB'}};
-var SLP_INTENT_SEED={goal:'现阶段目标：90% 的日子固定上床和起床时间，做到无闹钟自然醒、醒了不赖床——顺便摸清自己到底要睡多久，不再靠猜。',
+var SLP_INTENT_SEED={goal:'现阶段目标：90% 的日子固定入睡和起床时间，做到无闹钟自然醒、醒了不赖床——顺便摸清自己到底要睡多久，不再靠猜。',
  rules:['如果到家已经过了 23:00，那么跳过所有事直接洗漱上床。','如果躺下 20 分钟还清醒，那么开小灯看几页书，不碰手机。','如果周末想熬夜，那么最多比平时晚 1 小时，第二天照点起床。','如果某天全崩了，那么如实记录，第二天回到原节奏，不自责。']};
-/* v106：睡眠页并入 Self Care；旧睡眠数据（打卡/复盘/意图/草稿）一次性直接删除，不再归档 */
+/* v112：v106 的一次性清除早已完成，这里只负责补结构 + 补标记，绝不再清空 days。
+   旧逻辑「缺标记就重置整个 sleep」会在清缓存/导入旧备份时二次抹掉新数据。 */
 function slp(){
-  if(!store.sleep||!store.sleep._purgedV106){
-    /* v106：彻底清掉旧睡眠数据和 v105 留下的归档 */
-    if(store.sleepArchive)delete store.sleepArchive;
-    store.sleep={days:{},intent:{goal:SLP_INTENT_SEED.goal,rules:SLP_INTENT_SEED.rules.slice()},_migratedV105:true,_purgedV106:today()};
+  var s=store.sleep;
+  if(!s||typeof s!=='object'){
+    s=store.sleep={intent:{goal:SLP_INTENT_SEED.goal,rules:SLP_INTENT_SEED.rules.slice()},_migratedV105:true,_purgedV106:SLP_PURGE_CUTOFF};
   }
-  store.sleep.days=store.sleep.days||{};
-  return store.sleep;
+  if(!s._purgedV106)s._purgedV106=SLP_PURGE_CUTOFF;
+  s.days=s.days||{};
+  return s;
 }
 function slpYm(){return store.sMonth||ymOf(today())}
 var _slpDay=undefined,_slpDraft=null,_cityAdd=false;
@@ -1952,7 +1996,7 @@ function openSlpDay(ds){
   if(ds===_slpDay){_slpDay='__off__';_slpDraft=null;_cityAdd=false;renderSlpEditor();return}
   _slpDay=ds;
   var v=slp().days[ds];
-  _slpDraft=JSON.parse(JSON.stringify(v||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',awake:false,nosnooze:false,period:false,prebed:'',note:'',city:'gz'}));
+  _slpDraft=JSON.parse(JSON.stringify(v||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',awake:false,nosnooze:false,period:false,prebed:'',note:'',city:(store.lastCity||'gz')}));
   renderSlpEditor();
 }
 window.openSlpDay=openSlpDay;
@@ -1974,12 +2018,12 @@ function pillRowHtml(key,opts,cur){
 function renderSlpEditor(){
   var el=document.getElementById('slpDayEditor');
   if(!_slpDay||_slpDay==='__off__'){el.style.display='none';return}
-  if(!_slpDraft)_slpDraft=JSON.parse(JSON.stringify(slp().days[_slpDay]||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',awake:false,nosnooze:false,period:false,prebed:'',note:'',city:'gz'}));
+  if(!_slpDraft)_slpDraft=JSON.parse(JSON.stringify(slp().days[_slpDay]||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',awake:false,nosnooze:false,period:false,prebed:'',note:'',city:(store.lastCity||'gz')}));
   var d=_slpDraft;
   var h='<div class="sec" style="border-color:var(--brown);padding-bottom:12px">'+
    '<div class="sec-title">'+esc(archDay(_slpDay))+'<span class="side">能勾的都勾 · 30 秒</span></div>'+
    '<div style="display:flex;gap:10px;margin-top:12px">'+
-     '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">上床</div><input type="time" id="slpBed" value="'+(d.bed||'')+'" onchange="slpSyncTimes()" style="width:100%;height:37px;font-size:15px;line-height:37px;padding:0 9px;text-align:center;-webkit-appearance:none;appearance:none;min-height:0;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"></div>'+
+     '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">入睡</div><input type="time" id="slpBed" value="'+(d.bed||'')+'" onchange="slpSyncTimes()" style="width:100%;height:37px;font-size:15px;line-height:37px;padding:0 9px;text-align:center;-webkit-appearance:none;appearance:none;min-height:0;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"></div>'+
      '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">起床</div><input type="time" id="slpRise" value="'+(d.rise||'')+'" onchange="slpSyncTimes()" style="width:100%;height:37px;font-size:15px;line-height:37px;padding:0 9px;text-align:center;-webkit-appearance:none;appearance:none;min-height:0;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"></div>'+
      '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">时长（自动）</div><div id="slpDur" style="height:37px;display:flex;align-items:center;font-size:15px;padding:0 9px;border:1px solid var(--line);background:var(--fill);border-radius:8px;color:var(--ink)">'+durTxt(d.durM)+'</div></div>'+
    '</div>'+
@@ -1992,13 +2036,12 @@ function renderSlpEditor(){
    '<div style="font-size:12px;color:var(--sub);margin-top:12px">夜醒次数</div>'+
    pillRowHtml('wake',[['0','0'],['1','1'],['2','2'],['3+','3 次以上']],d.wake)+
    '<div class="wxhead"><div class="wxtitle">睡眠时段天气</div>'+
-     '<div class="wxcity">'+(function(){var cityOpts=[['gz','广州'],['fs','佛山']].concat((store.myCities||[]).map(function(c){return [c.id,c.name]}));var cur=d.city||'gz';return cityOpts.map(function(o){return '<span class="wxpill'+(cur===o[0]?' on':'')+'" onclick="toggleCity(\''+o[0]+'\')">'+o[1]+'</span>'}).join('')+'<span class="wxpill'+(_cityAdd?' on':'')+'" onclick="addCityStart()">＋ 添加</span>'})()+'</div>'+
+     '<div class="wxcity">'+(function(){var cityOpts=[['gz','广州'],['fs','佛山']].concat((store.myCities||[]).map(function(c){return [c.id,c.name]}));var cur=d.city||store.lastCity||'gz';return cityOpts.map(function(o){return '<span class="wxpill'+(cur===o[0]?' on':'')+'" onclick="toggleCity(\''+o[0]+'\')">'+o[1]+'</span>'}).join('')+'<span class="wxpill'+(_cityAdd?' on':'')+'" onclick="addCityStart()">＋ 添加</span>'})()+'</div>'+
      '</div>'+
      (_cityAdd?'<div style="display:flex;gap:6px;margin-top:6px"><input id="cityNew" placeholder="输入城市名，如「长沙」" style="flex:1;font-family:inherit;font-size:12.5px;padding:7px 10px;border:1px solid var(--line);background:#fff;border-radius:999px;outline:none;color:var(--ink)"><button class="pill" style="padding:6px 14px;font-size:12px;flex:none" onclick="confirmAddCity()">确认</button></div>':'')+
      '<div class="wxbox">'+
-     '<div class="wxmain">'+(function(){var v=slp().days[_slpDay]||{};var st=_slpWStatus[_slpDay];if(v.weather)return v.weather.txt;if(st==='notime')return '缺上床/起床时间 · 补齐后保存或补抓';if(st==='fail')return '未取到 · 可点下方补抓';return '未取到 · 保存后自动抓取'})()+'</div>'+
+     '<div class="wxmain">'+(function(){var v=slp().days[_slpDay]||{};var st=_slpWStatus[_slpDay];if(v.weather)return v.weather.txt;if(st==='notime')return '缺入睡/起床时间 · 补齐后保存时抓取';if(st==='fail')return '天气未取到 · 下次保存时重试';return '保存后自动抓取该日前后的历史天气'})()+'</div>'+
      '<div class="wxsub">'+(function(){var v=slp().days[_slpDay]||{};if(v.weather)return v.weather.sub||'';return ''})()+
-       (slp().days[_slpDay]?'<button class="wxbtn" onclick="refetchSlpWeather()">补抓天气</button>':'')+
      '</div>'+
    '</div>'+
    '<div style="font-size:12px;color:var(--sub);margin-top:12px">睡前做了什么<span style="color:var(--faint)"> · 一句话，可空 · 给以后的分析用</span></div>'+
@@ -2025,10 +2068,14 @@ function saveSlpDay(){
   var d=_slpDraft;
   var has=d.bed||d.rise||d.energy||d.state||d.ease||(d.wake!=='')||d.note||d.prebed||d.awake||d.nosnooze||d.period;
   var dayKey=_slpDay;
-  if(has){d.durM=calcDur(d.bed,d.rise);d.city=d.city||'gz';slp().days[_slpDay]=d}
-  else{delete slp().days[_slpDay]}
-  _slpDay=null;save();renderSelfCare();toast('已记录');
-  if(has)fetchWeatherFor(dayKey,d.city||'gz');
+  if(has){d.durM=calcDur(d.bed,d.rise);d.city=d.city||store.lastCity||'gz';store.lastCity=d.city;slp().days[dayKey]=d}
+  else{delete slp().days[dayKey]}
+  if(!save()){toast('保存失败 · 天气未抓取');return}
+  _slpDay=null;renderSelfCare();toast(has?'已记录':'已清除');
+  if(has){
+    if(d.bed&&d.rise)fetchWeatherFor(dayKey,d.city);
+    else{_slpWStatus[dayKey]='notime';toast('已记录 · 缺入睡/起床时间，未抓取天气')}
+  }
 }
 window.saveSlpDay=saveSlpDay;
 var CITIES={gz:{name:'广州',lat:23.13,lon:113.26},fs:{name:'佛山',lat:23.02,lon:113.12}};
@@ -2038,13 +2085,6 @@ function cityOf(key){if(CITIES[key])return CITIES[key];return (store.myCities||[
 function toggleCity(k){
   slpSyncTimes();
   _slpDraft.city=k;
-  var saved=_slpDay?slp().days[_slpDay]:null;
-  if(saved){
-    saved.city=k;
-    save();
-    if(saved.bed&&saved.rise)fetchWeatherFor(_slpDay,k,true);
-    else _slpWStatus[_slpDay]='notime';
-  }
   renderSlpEditor();
 }
 function addCityStart(){_cityAdd=true;renderSlpEditor()}
@@ -2063,33 +2103,12 @@ function confirmAddCity(){
      if(dup){dup.name=r0.name}else{store.myCities.push({id:key,name:r0.name,lat:r0.latitude,lon:r0.longitude})}
      save();
      _slpDraft.city=key;_cityAdd=false;
-     var saved=_slpDay?slp().days[_slpDay]:null;
-     if(saved){
-       saved.city=key;
-       save();
-       if(saved.bed&&saved.rise)fetchWeatherFor(_slpDay,key,true);
-       else _slpWStatus[_slpDay]='notime';
-     }
      renderSlpEditor();toast('已添加 '+r0.name);
    }).catch(function(e){console.warn('geocoding fail',e);toast('查找失败，稍后再试')});
 }
 window.confirmAddCity=confirmAddCity;
 window.toggleCity=toggleCity;
 window.addCityStart=addCityStart;
-function refetchSlpWeather(){
-  if(!_slpDay||_slpDay==='__off__')return;
-  slpSyncTimes();
-  var saved=slp().days[_slpDay];
-  if(!saved){toast('先保存打卡，再补抓天气');return}
-  saved.bed=_slpDraft.bed||saved.bed;
-  saved.rise=_slpDraft.rise||saved.rise;
-  saved.city=_slpDraft.city||saved.city||'gz';
-  saved.durM=calcDur(saved.bed,saved.rise);
-  save();
-  renderSelfCare();
-  fetchWeatherFor(_slpDay,saved.city,true);
-}
-window.refetchSlpWeather=refetchSlpWeather;
 
 
 var _slpWStatus={};
@@ -2124,7 +2143,7 @@ function maxHourDelta(arr,idx){
   return out;
 }
 function r1(x){return x==null?null:Math.round(x*10)/10}
-/* 睡眠记录日 ds 表示「那天早上醒来」；上床在 ds 前夜或 ds 凌晨，起床在 ds */
+/* 睡眠记录日 ds 表示「那天早上醒来」；入睡在 ds 前夜或 ds 凌晨，起床在 ds */
 function slpWindow(ds,bed,rise){
   if(!bed||!rise)return null;
   var b=bed.split(':'),r=rise.split(':');
@@ -2150,33 +2169,40 @@ function slpStats(arr,idxs,mode){
   }
   return vals.reduce(function(a,b){return a+b},0)/vals.length;
 }
-function fetchWeatherFor(ds,city,retry){
+var _slpWSeq={};
+function fetchWeatherFor(ds,city){
   var v0=slp().days[ds]||{};
   var win=slpWindow(ds,v0.bed,v0.rise);
   if(!win){_slpWStatus[ds]='notime';renderSlpEditor();return}
+  var seq=(_slpWSeq[ds]||0)+1;_slpWSeq[ds]=seq;
   if(v0)delete v0.weather;
   var c=cityOf(city)||CITIES.gz;
   var u='https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+
    '&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code'+
    '&start_date='+win.dayDs+'&end_date='+win.endDs+'&timezone=Asia%2FShanghai';
   fetch(u).then(function(r){return r.json()}).then(function(j){
+    if(_slpWSeq[ds]!==seq)return;
     var H=j.hourly||{};var times=H.time||[];
-    /* 睡眠时段：取与上床→起床有交集的小时点，避免 22:30 上床漏掉 22 点 */
+    /* 睡眠时段：取与入睡→起床有交集的小时点，避免 22:30 入睡漏掉 22 点 */
     var idx=idxBetween(times,win.start,win.end,true);
-    if(!idx.length){_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 时段天气未取到，可稍后补抓');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000);return}
+    if(!idx.length){_slpWStatus[ds]='fail';renderSlpEditor();toast('已记录 · 该日天气未取到，下次保存时重试');return}
     var tavg=slpStats(H.temperature_2m,idx),tmin=slpStats(H.temperature_2m,idx,'min'),tmax=slpStats(H.temperature_2m,idx,'max');
     var app=slpStats(H.apparent_temperature,idx),hum=slpStats(H.relative_humidity_2m,idx),rain=slpStats(H.precipitation,idx,'sum')||0;
     var code=slpStats(H.weather_code,idx,'mode');
-    if(tavg==null||tmin==null||tmax==null){_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 时段天气未取到，可稍后补抓');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000);return}
+    if(tavg==null||tmin==null||tmax==null){_slpWStatus[ds]='fail';renderSlpEditor();toast('已记录 · 该日天气未取到，下次保存时重试');return}
     /* 白天热负荷：入睡前那个白天的 09:00–18:00 */
     var dayIdx=idxBetween(times,win.dayDs+'T09:00',win.dayDs+'T18:00',false);
     var dayAvg=slpStats(H.temperature_2m,dayIdx),dayMin=slpStats(H.temperature_2m,dayIdx,'min'),dayMax=slpStats(H.temperature_2m,dayIdx,'max');
     var dayHum=slpStats(H.relative_humidity_2m,dayIdx);
-    /* 睡前环境：上床前 3h / 6h */
+    /* 睡前环境：入睡时间前 3h / 6h */
     var pre3Idx=idxBetween(times,dtShift(win.start,-3),win.start,false);
     var pre6Idx=idxBetween(times,dtShift(win.start,-6),win.start,false);
     var pre3Avg=slpStats(H.temperature_2m,pre3Idx),pre3App=slpStats(H.apparent_temperature,pre3Idx),pre3Hum=slpStats(H.relative_humidity_2m,pre3Idx);
     var pre6Avg=slpStats(H.temperature_2m,pre6Idx);
+    /* 起床前 2h */
+    var wake2Idx=idxBetween(times,dtShift(win.end,-2),win.end,false);
+    var wake2Avg=slpStats(H.temperature_2m,wake2Idx),wake2App=slpStats(H.apparent_temperature,wake2Idx),wake2Hum=slpStats(H.relative_humidity_2m,wake2Idx);
+    var wake2Rain=slpStats(H.precipitation,wake2Idx,'sum')||0;
     /* 入睡过渡：睡前 2h 均温 → 入睡后 2h 均温（正数=降温） */
     var pre2Idx=idxBetween(times,dtShift(win.start,-2),win.start,false);
     var post2End=win.end<dtShift(win.start,2)?win.end:dtShift(win.start,2);
@@ -2192,7 +2218,9 @@ function fetchWeatherFor(ds,city,retry){
       dayAvg:r1(dayAvg),dayMin:r1(dayMin),dayMax:r1(dayMax),dayHum:dayHum==null?null:Math.round(dayHum),
       /* 睡前环境与入睡过渡 */
       pre3Avg:r1(pre3Avg),pre3App:r1(pre3App),pre3Hum:pre3Hum==null?null:Math.round(pre3Hum),
-      pre6Avg:r1(pre6Avg),transPre:r1(pre2),transPost:r1(post2),transDrop:r1(transDrop)};
+      pre6Avg:r1(pre6Avg),transPre:r1(pre2),transPost:r1(post2),transDrop:r1(transDrop),
+      /* 起床前 2h */
+      wake2Avg:r1(wake2Avg),wake2App:r1(wake2App),wake2Hum:wake2Hum==null?null:Math.round(wake2Hum),wake2Rain:r1(wake2Rain)};
     w.txt=win.bed+'–'+win.rise+' 均'+w.tavg+'°C（'+w.tmin+'~'+w.tmax+'°C）· '+(WCODE[w.code]||'')+(w.rain>0?' · 降水'+w.rain+'mm':'');
     var sub=[];
     if(w.dayMin!=null&&w.dayMax!=null)sub.push('白天'+w.dayMin+'~'+w.dayMax+'°C');
@@ -2201,8 +2229,11 @@ function fetchWeatherFor(ds,city,retry){
     if(w.hum!=null)sub.push('湿度'+w.hum+'%');
     w.sub=sub.join(' · ');
     var v=slp().days[ds];
-    if(v){v.weather=w;_slpWStatus[ds]='ok';save();renderSelfCare();toast('已记录 · 时段天气已取')}
-  }).catch(function(e){console.warn('weather fetch fail',e);_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 时段天气未取到，可稍后补抓');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000)})
+    if(v&&v.bed===win.bed&&v.rise===win.rise&&v.city===city){v.weather=w;_slpWStatus[ds]='ok';save();renderSelfCare();toast('已记录 · 该日天气已取')}
+  }).catch(function(e){
+    if(_slpWSeq[ds]!==seq)return;
+    console.warn('weather fetch fail',e);_slpWStatus[ds]='fail';renderSlpEditor();toast('已记录 · 该日天气未取到，下次保存时重试')
+  })
 }
 
 function renderSlpCal(){
@@ -2233,7 +2264,7 @@ function editSlpIntent(){
   var el=document.getElementById('slpIntentEditor');
   el.style.display='block';
   el.innerHTML='<div style="font-size:12px;color:var(--sub);margin:2px 0 4px">现阶段目标（一句话）</div>'+
-   '<textarea id="slpGoalIn" rows="2" placeholder="现阶段目标：优先保证 23:30 前上床，不再执着睡满 7 小时。">'+esc(it.goal||'')+'</textarea>'+
+   '<textarea id="slpGoalIn" rows="2" placeholder="现阶段目标：优先保证 23:30 前入睡，不再执着睡满 7 小时。">'+esc(it.goal||'')+'</textarea>'+
    '<div style="font-size:12px;color:var(--sub);margin:8px 0 4px">障碍-计划 · 一行一条「如果…那么…」</div>'+
    '<textarea id="slpRulesIn" rows="3">'+esc((it.rules||[]).join('\n'))+'</textarea>'+
    '<div class="btn-row"><button class="act" onclick="hideSlpIntentEditor()">取消</button><button class="pill" onclick="saveSlpIntent()">保存</button></div>';
@@ -2448,7 +2479,7 @@ function doExport(range,label){
         var med=beds.length?beds[Math.floor(beds.length/2)]:'--';
         var avg=durN?Math.floor(durSum/durN/60)+'时'+Math.round(durSum/durN%60)+'分':'--';
         L.push('> 本月统计（'+sd.length+' 天）');
-        L.push('> 应记 '+sd.length+' 天 · 平均 '+avg+' · 上床中位 '+med+' · 夜醒合计 '+wakeSum+' 次');
+        L.push('> 应记 '+sd.length+' 天 · 平均 '+avg+' · 入睡中位 '+med+' · 夜醒合计 '+wakeSum+' 次');
         L.push('> 精力：差 '+en.bad+' / 中 '+en.mid+' / 好 '+en.good+'　状态：好 '+stn.good+' / 还行 '+stn.ok+' / 不好 '+stn.bad+'　入睡：易 '+ea.easy+' / 一般 '+ea.mid+' / 难 '+ea.hard);
         L.push('> 标记：自然醒 '+awN+' 天 · 不赖床 '+nsN+' 天 · 经期 '+peN+' 天');
         L.push('');
@@ -2456,7 +2487,7 @@ function doExport(range,label){
     Object.keys(sp.days||{}).sort().forEach(function(d){
       if(!inRangeDate(d))return;var v=sp.days[d];
       var parts=[];
-      if(v.bed)parts.push('上床 '+v.bed);if(v.rise)parts.push('起床 '+v.rise);
+      if(v.bed)parts.push('入睡 '+v.bed);if(v.rise)parts.push('起床 '+v.rise);
       if(v.durM)parts.push('时长 '+Math.floor(v.durM/60)+'时'+(v.durM%60)+'分');
       if(v.energy)parts.push('精力'+({bad:'差',mid:'中',good:'好'}[v.energy]));
       if(v.state)parts.push('状态'+({good:'好',ok:'还行',bad:'不好'}[v.state]));
@@ -2471,8 +2502,15 @@ function doExport(range,label){
         parts.push(v.weather.txt);
         var wx=v.weather;var wparts=[];
         if(wx.dayMin!=null&&wx.dayMax!=null)wparts.push('白天'+wx.dayMin+'~'+wx.dayMax+'°C');
+        if(wx.dayHum!=null)wparts.push('白天湿度'+wx.dayHum+'%');
         if(wx.pre3Avg!=null)wparts.push('睡前3h均'+wx.pre3Avg+'°C');
+        if(wx.pre3App!=null)wparts.push('睡前3h体感'+wx.pre3App+'°C');
+        if(wx.pre3Hum!=null)wparts.push('睡前3h湿度'+wx.pre3Hum+'%');
         if(wx.pre6Avg!=null)wparts.push('睡前6h均'+wx.pre6Avg+'°C');
+        if(wx.wake2Avg!=null)wparts.push('起床前2h均'+wx.wake2Avg+'°C');
+        if(wx.wake2App!=null)wparts.push('起床前2h体感'+wx.wake2App+'°C');
+        if(wx.wake2Hum!=null)wparts.push('起床前2h湿度'+wx.wake2Hum+'%');
+        if(wx.wake2Rain!=null&&wx.wake2Rain>0)wparts.push('起床前2h降水'+wx.wake2Rain+'mm');
         if(wx.swing!=null)wparts.push('夜间温差'+wx.swing+'°C');
         if(wx.maxDelta!=null)wparts.push('最大小时变化'+wx.maxDelta+'°C');
         if(wx.transDrop!=null)wparts.push((wx.transDrop>=0?'入睡降温':'入睡升温')+Math.abs(wx.transDrop)+'°C');
