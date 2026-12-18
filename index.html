@@ -1087,9 +1087,9 @@ async function recoverSleepHistory(){
     var mresp=await fetch('https://api.github.com/gists/'+gistId,{headers:H});
     if(!mresp.ok){setSyncStatus('err');toast('读取历史失败：'+mresp.status);return}
     var meta=await mresp.json();
-    var vers=(meta.history||[]).map(function(h){return h.version}).slice(0,60);
-    var want=['2026-12-14','2026-12-15','2026-12-16'];
+    var vers=(meta.history||[]).map(function(h){return h.version}).slice(0,80);
     var found={};
+    /* 从最新往前扫，收集所有 ≥ 清除截止日的日期；每个日期取最新版本里的内容（保留编辑过的） */
     for(var i=0;i<vers.length;i++){
       var r=await fetch('https://api.github.com/gists/'+gistId+'/'+vers[i],{headers:H});
       if(!r.ok)continue;
@@ -1097,18 +1097,19 @@ async function recoverSleepHistory(){
       var gf=g.files&&g.files['planet.json'];
       if(!gf)continue;
       var obj=null;try{obj=JSON.parse(gf.content)}catch(pe){continue}
-      var days=obj&&obj.sleep&&obj.sleep.days||{};
-      want.forEach(function(d){if(days[d]&&!found[d])found[d]=days[d]});
-      if(Object.keys(found).length===want.length)break;
+      var days=(obj&&obj.sleep&&obj.sleep.days)||{};
+      Object.keys(days).forEach(function(d){
+        if(d>=SLP_PURGE_CUTOFF&&days[d]&&!found[d])found[d]=days[d];
+      });
     }
-    var got=Object.keys(found);
-    if(!got.length){setSyncStatus('ok');toast('历史版本里没找到 14–16 号记录');return}
+    var got=Object.keys(found).sort();
+    if(!got.length){setSyncStatus('ok');toast('历史版本里没找到 14 号之后的记录');return}
     slp();
     var added=0;
     got.forEach(function(d){if(!store.sleep.days[d]){store.sleep.days[d]=found[d];added++}});
     if(added){save();try{renderSelfCare()}catch(e){};pushSoon()}
     setSyncStatus('ok');showSync();
-    toast(added?('找回 '+added+' 天：'+got.join('、')):'这几天本地已有记录');
+    toast(added?('找回 '+added+' 天：'+got.join('、')):'这些天本地已有记录');
   }catch(e){
     console.error('recoverSleepHistory',e);setSyncStatus('err');toast('找回失败：'+e.message);
   }
