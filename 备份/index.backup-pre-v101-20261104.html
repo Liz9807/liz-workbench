@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#faf9f6">
+<title>Planet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%239db4a0'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="Planet">
+<meta name="application-name" content="Planet">
+<meta name="theme-color" content="#f5f0e8">
+<style>
+:root{
+  --bg:#faf9f6; --ink:#1a1a1a; --sub:#8a8a85; --faint:#c9c7c0; --line:#ecebe4; --fill:#f0efeb;
+  --paper:#faf9f6; --brown:#3a3530; --brown-sub:#8a8275; --brown-faint:#b3ab9c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
+html,body{height:100%}
+body{background:#faf9f6;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased;
+  padding-bottom:env(safe-area-inset-bottom);overflow:hidden}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow-y:auto}
+.screen.on{display:flex}
+.serif{font-family:"Songti SC","Noto Serif SC","STSong",serif}
+input[type=text],textarea{font-family:inherit;font-size:16px;color:var(--ink);
+  border:1px solid var(--line);background:var(--fill);border-radius:10px;
+  padding:10px 12px;outline:none;width:100%}
+input[type=text]{padding:11px 12px}
+textarea{resize:none;line-height:1.7}
+input:focus,textarea:focus{border-color:var(--ink);background:#fff}
+::placeholder{color:var(--faint)}
+button{font-family:inherit;border:0;cursor:pointer;background:none;color:inherit;font-size:14px;padding:0}
+button:active{opacity:.6}
+.pill{background:var(--ink);color:#fff;border-radius:999px;font-size:14px;letter-spacing:.5px;
+  padding:9px 18px;text-align:center}
+.btn-ghost{color:var(--sub);font-size:12px;text-decoration:underline}
+.btn-del{color:var(--faint);font-size:18px;line-height:1;padding:2px}
+.toast{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:99;
+  background:var(--ink);color:#fff;font-size:13px;padding:9px 18px;border-radius:999px;
+  opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;max-width:86vw}
+.toast.show{opacity:1}
+
+/* ========= 屏0 开屏 ========= */
+#scr-splash{background:var(--paper);align-items:center;justify-content:center;font-family:"Songti SC",serif}
+.splash-in{position:relative;width:100%;max-width:420px;height:100dvh;display:flex;flex-direction:column;align-items:center}
+.splash-time{position:absolute;top:9%;left:0;right:0;text-align:center}
+.splash-time .d{font-size:13px;letter-spacing:6px;color:#a89070}
+.splash-time .t{font-family:"Times New Roman",serif;font-size:52px;font-weight:300;color:#3a3530;letter-spacing:2px;line-height:1.1;margin-top:8px}
+.splash-time .w{font-size:13px;letter-spacing:6px;color:#b89e7c;margin-top:8px}
+.splash-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;width:100%}
+.planet-wrap{position:relative;cursor:pointer;width:210px;height:210px;display:flex;align-items:center;justify-content:center}
+.planet{position:relative;width:150px;height:150px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #fbfcf8 0%, #e6ede0 48%, #c8d3bf 78%, #9db4a0 100%);
+  box-shadow:inset -8px -12px 0 rgba(110,130,100,.25);overflow:hidden}
+.planet .arc{position:absolute;left:6%;width:88%;height:1px;background:#8fa284;opacity:.4;border-radius:50%}
+.planet .arc.a1{top:26%}.planet .arc.a2{top:50%;opacity:.3}.planet .arc.a3{top:74%;opacity:.3}
+.planet .blob{position:absolute;background:#fff;border-radius:50%}
+.planet .blob.b1{width:26px;height:16px;top:20%;left:58%;opacity:.75}
+.planet .blob.b2{width:16px;height:10px;top:55%;left:26%;opacity:.6}
+.planet .hi{position:absolute;top:-16%;left:-14%;width:62%;height:62%;border-radius:50%;
+  background:radial-gradient(circle at 40% 40%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 62%)}
+.orbit{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:1px solid #c9a47f;border-radius:50%;pointer-events:none}
+.orbit.o1{width:178px;height:178px;opacity:.4}
+.orbit.o2{width:206px;height:206px;opacity:.22}
+.star{position:absolute;color:#8fae86;font-size:6px;line-height:1}
+.star.g{color:#c9a47f}
+.splash-star1{top:12%;left:22%}.splash-star2{top:16%;right:26%;font-size:5px}.splash-star3{bottom:24%;left:18%;font-size:5px}
+.splash-star4{bottom:26%;right:16%;color:#b89e7c}.splash-star5{bottom:16%;left:32%;font-size:5px;color:#8a8275}
+.splash-quote{position:absolute;bottom:13%;left:0;right:0;text-align:center}
+.splash-motto{position:absolute;bottom:5.5%;left:0;right:0;text-align:center;font-size:13px;color:#8a8275;letter-spacing:1px}
+.splash-hint{position:static;margin-top:20px;text-align:center;font-size:10px;color:#c0b8a8;letter-spacing:4px}
+.splash-hint{animation:blink 2.4s infinite}
+@keyframes blink{0%,70%{opacity:.7}80%,100%{opacity:.25}}
+
+/* ========= 屏1 目录 ========= */
+#scr-map{background:var(--paper);font-family:"Songti SC","Noto Serif SC",serif}
+.map-in{position:relative;width:100%;max-width:420px;height:100dvh;margin:0 auto}
+.map-top{position:absolute;top:20px;left:18px}
+.map-back{width:30px;height:30px;border-radius:50%;border:1px solid var(--brown-faint);color:var(--brown-sub);
+  display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;font-family:-apple-system,sans-serif}
+.map-date{position:absolute;top:26px;right:24px;font-size:10px;letter-spacing:2px;color:var(--brown-faint)}
+.map-clock{position:absolute;top:118px;left:0;right:0;text-align:center}
+.map-clock #mapClock{font-family:'Songti SC','Noto Serif SC',serif;font-size:40px;font-weight:600;color:#3a3530;letter-spacing:3px;line-height:1.1}
+.map-title{position:absolute;top:60px;left:0;right:0;text-align:center;font-size:16px;color:#6a6354;letter-spacing:9px;font-style:italic}
+.map-bar{position:absolute;top:182px;left:0;right:0;text-align:center}
+.map-bar div[style*="margin:0 26%"]{margin:0 22% !important}
+.map-mid{position:absolute;top:238px;bottom:118px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:clamp(18px,5vw,40px);padding:0 7%}
+.map-tools{position:absolute;bottom:52px;left:0;right:0;text-align:center;font-size:11px;color:var(--faint);letter-spacing:.5px;line-height:1.6}
+.map-planet{position:relative;flex:0 0 auto}
+.map-planet .mini{position:relative;width:clamp(64px,17vw,88px);height:clamp(64px,17vw,88px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbfcf8 0%,#e6ede0 50%,#c8d3bf 100%);box-shadow:inset -4px -6px 0 rgba(120,135,108,.2)}
+.map-planet .mini .a{position:absolute;left:6%;width:88%;height:1px;background:#8fa284;opacity:.4}
+.map-planet .mini .a1{top:28%}.map-planet .mini .a2{top:52%;opacity:.3}.map-planet .mini .a3{top:76%;opacity:.3}
+.map-planet .ring{position:absolute;inset:-9px;border:1px solid #c9a47f;opacity:.4;border-radius:50%}
+.map-list{flex:0 0 auto;display:flex;flex-direction:column;gap:clamp(12px,3vh,26px)}
+.map-item{display:flex;align-items:center;gap:clamp(9px,2.4vw,14px);cursor:pointer;min-width:0}
+.map-item .dot{flex:0 0 auto;width:clamp(12px,3.4vw,15px);height:clamp(12px,3.4vw,15px);border-radius:50%;border:1.6px solid var(--brown);background:transparent;display:flex;align-items:center;justify-content:center}
+.map-item .dot i{width:6px;height:6px;border-radius:50%;background:var(--brown)}
+.map-item .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.map-item .tx .en{font-size:clamp(14px,3.9vw,17px);color:var(--brown);letter-spacing:2.5px;line-height:1.15;white-space:nowrap}
+.map-item .tx .cn{font-size:11px;color:var(--brown-faint);letter-spacing:1.5px;line-height:1.3;white-space:nowrap}
+.map-item:hover .en{opacity:.7}
+.map-motto{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:10.5px;color:var(--brown-sub);letter-spacing:3px;font-style:italic}
+
+/* ========= 内容页通用 ========= */
+#scr-page{background:#edece6}
+.sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 14px 6px;margin-bottom:14px}
+.sec>.sec-title{margin:0 0 10px}
+.page-in{width:100%;max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 24px 40px;flex:1;display:flex;flex-direction:column;min-height:100dvh}
+.pg-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pg-back{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);color:var(--sub);display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;flex:0 0 auto}
+.pg-title{display:flex;align-items:baseline;gap:10px;min-width:0}
+.pg-title .en{font-size:11px;letter-spacing:2.5px;color:var(--faint);text-transform:uppercase}
+.pg-title .cn{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:.5px}
+.pg-date{margin-left:auto;font-size:11px;color:var(--faint);white-space:nowrap}
+.sec-title{display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;color:var(--ink);letter-spacing:.5px;margin:22px 0 10px}
+.sec-title .side{margin-left:auto;font-size:11px;color:var(--faint);font-weight:400;letter-spacing:0}
+.row{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.row .no{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;line-height:1.6;flex:0 0 auto}
+.row .txt{flex:1;min-width:0}
+.row .nm{font-size:14px;line-height:1.6;color:var(--ink);word-break:break-word;white-space:pre-wrap}
+.goal-desc{font-size:13px;line-height:1.6;color:var(--sub);margin-top:3px;word-break:break-word;white-space:pre-wrap}
+.goal-why{font-size:12px;color:var(--faint);margin-top:2px}
+.row .meta{font-size:11.5px;color:var(--faint);margin-top:2px;line-height:1.5}
+.row .meta b{color:var(--sub);font-weight:400}
+.grp-h{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;
+  font-family:inherit;font-size:13px;color:var(--ink);font-weight:600;letter-spacing:.5px;
+  padding:12px 2px 8px;border:0;background:none;border-bottom:1px solid var(--line);cursor:pointer}
+.grp-h .tri{font-size:9px;color:var(--faint);width:12px;flex:0 0 auto;transform:translateY(-1px)}
+.grp-h .cnt{font-size:11px;color:var(--faint);font-weight:400;margin-left:auto;letter-spacing:0}
+.grp-b{overflow:hidden}
+.grp-b.collapsed{display:none}
+.grp-b .row:last-child{border-bottom:1px dashed var(--line)}
+.grp-sub{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;
+  font-family:inherit;font-size:12px;color:var(--sub);font-weight:400;letter-spacing:.5px;
+  padding:8px 2px 6px 14px;border:0;background:none;cursor:pointer}
+.grp-sub .tri{font-size:8px;color:var(--faint);width:12px;flex:0 0 auto;transform:translateY(-1px)}
+.grp-sub .cnt{font-size:11px;color:var(--faint);font-weight:400;margin-left:auto;letter-spacing:0}
+.done-txt{text-decoration:line-through;text-decoration-color:#d5d2ca;color:var(--sub)}
+.d-head{display:flex;align-items:baseline;justify-content:space-between;width:100%;text-align:left;font-family:inherit;font-size:13px;font-weight:600;color:var(--ink);letter-spacing:.5px;padding:12px 2px 8px;border:0;background:none;cursor:pointer}
+.d-head .d-tri{font-size:9px;color:var(--faint)}
+.d-plus{font-family:inherit;font-size:15px;color:var(--faint);background:none;border:0;padding:0 6px;cursor:pointer;line-height:1}
+.d-plus:active{color:var(--ink)}
+.vision-card{font-size:14px;line-height:1.9;color:var(--ink);white-space:pre-wrap;padding:2px 2px 8px}
+.chk-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.chk-t{font-size:15px;font-weight:600;color:var(--ink);line-height:1.5}
+.chk-kicker{font-size:12px;color:var(--sub);margin-bottom:3px;letter-spacing:.5px}
+.chk-w{font-size:12.5px;color:var(--sub);margin-top:4px;line-height:1.6}
+.chk-desc{font-size:13px;line-height:1.6;color:var(--sub);margin-top:4px;word-break:break-word;white-space:pre-wrap}
+.chk-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13.5px;color:var(--ink);cursor:pointer}
+.chk-row.lock{color:var(--faint)}
+.chk-row input{accent-color:#3b5b7e;width:16px;height:16px}
+.d7{display:inline-block;width:16px;height:16px;border-radius:4px;margin:0 3px}
+.ifthen{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.8;color:var(--faint)}
+.avoid-tag{font-size:10.5px;border:0.5px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px;color:var(--faint)}
+.avoid-tag.mine{color:#3b5b7e;border-color:#3b5b7e}
+.btn-row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;justify-content:flex-end}
+.act{color:var(--sub);font-size:12px;text-decoration:underline;white-space:nowrap}
+.footnote{text-align:center;font-size:11px;color:var(--faint);letter-spacing:1px;margin-bottom:24px}
+.linkdim{color:var(--faint);font-size:11px;letter-spacing:1px;text-decoration:underline;background:none;padding:2px 6px}
+.linkdim-sep{color:var(--faint);opacity:.4;padding:0 2px;user-select:none}
+.free-zone{flex:1;min-height:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#dBody-anti,#dBody-vision,#dBody-goals,#dBody-check,#dBody-sub{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+
+/* ========= 情绪 / 睡眠（v7f） ========= */
+.subtabs{display:flex;gap:6px;padding:3px;background:#f0efeb;border-radius:10px;margin:0 2px 12px}
+.subtab{flex:1;text-align:center;font-size:12.5px;padding:6px 0;color:var(--sub);border-radius:8px;cursor:pointer}
+.subtab.on{background:#fff;color:var(--ink);font-weight:600}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd{text-align:center;font-size:10.5px;color:var(--faint);padding:2px 0}
+.cal-cell{min-height:42px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;background:#fff}
+.cal-cell b{font-size:11px;font-weight:400;color:var(--sub);line-height:1}
+.cal-cell.cal-empty{border:0;background:none;cursor:default}
+.cal-cell.cal-today{border-color:var(--brown)}
+.cal-dots{display:flex;gap:2px;height:4px}
+.cal-dot{width:14px;height:4px;border-radius:2px;display:inline-block}
+.mquad{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mcard{border:1.5px solid var(--line);border-radius:10px;padding:8px 9px;font-size:11.5px;line-height:1.65;cursor:pointer;background:#faf9f5;color:var(--sub)}
+.mcard b{display:block;font-size:11.5px}
+.dq{padding:10px 0;position:relative}
+.dq::after{content:'';position:absolute;left:24px;right:0;bottom:0;border-bottom:1px dashed var(--line)}
+.dq[data-last="1"]::after{display:none}
+.dq-head{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.dq-badge{width:17px;height:17px;border-radius:50%;background:var(--fill,#f1efe8);border:1px solid var(--line);color:var(--sub);font-size:10.5px;display:flex;align-items:center;justify-content:center;flex:none}
+.dq-q{font-size:12px;color:var(--sub)}
+.dq-a{font-size:13.5px;color:var(--ink);white-space:pre-wrap;word-break:break-word;padding-left:24px;line-height:1.8}
+.chip{display:inline-block;font-size:12px;padding:4px 11px;border:1px solid var(--line);border-radius:999px;color:var(--sub);cursor:pointer;background:#fff;margin:0 6px 6px 0}
+.chip.on{background:#f0efeb;border-color:var(--brown);color:var(--brown)}
+.chip-add{border-style:dashed;color:var(--faint)}
+.pillrow{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pill3{flex:1;text-align:center;font-size:12.5px;padding:7px 4px;border:1px solid var(--line);border-radius:10px;color:var(--sub);cursor:pointer;background:#fff;min-width:56px}
+.pill3.on{border-color:var(--brown);background:#f0efeb;color:var(--brown);font-weight:600}
+.emo-quad{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:8px}
+.quad-card{border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.7;color:var(--sub)}
+.quad-card b{display:block;font-size:12.5px;margin-bottom:2px;font-weight:600}
+.slp-pending{background:#f5efdf;border:1px solid #e3d5b3;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;color:#6b5b35;line-height:1.7}
+.stat-card{background:#f6f5f1;border-radius:10px;padding:9px 10px;min-width:0}
+.stat-card .lbl{font-size:11px;color:var(--faint)}
+.stat-card .val{font-size:14px;margin-top:2px;color:var(--ink)}
+.stat-card .dl{font-size:11px;margin-top:1px;color:var(--faint)}
+
+/* 下拉选项面板（伪弹出） */
+#picker,#fullPicker{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(40,37,32,.22)}
+#picker.on,#fullPicker.on{display:flex}
+#picker .panel,#fullPicker .panel{background:#fff;border-radius:16px;width:min(300px,86vw);padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+#picker .pi,#fullPicker .pi{display:block;width:100%;text-align:center;padding:13px;font-size:14px;color:var(--ink);border-radius:10px}
+#picker .pi:active,#fullPicker .pi:active{background:var(--fill)}
+#picker .pi.cancel,#fullPicker .pi.cancel{color:var(--faint);margin-top:4px;border-top:1px solid var(--line)}
+
+/* 同步状态点（右上角） */
+#syncDot{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:50;width:7px;height:7px;border-radius:50%;background:var(--line);transition:background .25s, transform .25s;cursor:pointer}
+#syncDot.ok{background:#8fae86;transform:scale(1.15)}
+#syncDot.syn{background:#c9a47f;animation:pulse 1.1s infinite}
+#syncDot.err{background:#b07c7c}
+#syncDot.off{background:var(--line)}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+
+/* 同步面板 / 检查更新 */
+.s-link{color:var(--sub);font-size:12px;letter-spacing:.5px;background:none;padding:6px 4px;border:0;cursor:pointer;text-decoration:underline}
+.s-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.s-row:last-child{border-bottom:0}
+.s-key{color:var(--sub)}
+.s-val{color:var(--ink);font-variant-numeric:tabular-nums}
+.s-val.muted{color:var(--faint)}
+.s-input{width:100%;font-family:ui-monospace,monospace;font-size:16px;line-height:1.4;letter-spacing:.3px;color:var(--ink);border:1px solid var(--line);background:var(--fill);border-radius:8px;padding:8px 11px;outline:none;margin-top:8px}
+.s-input:focus{border-color:var(--ink);background:#fff}
+.s-help{font-size:11.5px;color:var(--faint);line-height:1.6;margin-top:8px;letter-spacing:.3px}
+.s-pill{display:block;width:100%;background:var(--ink);color:#fff;border-radius:999px;font-size:13px;padding:10px 18px;margin-top:12px;border:0;cursor:pointer}
+.s-pill.alt{background:#f1efe9;color:var(--ink);margin-top:8px}
+.s-pill.danger{background:transparent;border:1px solid var(--line);color:var(--faint);padding:8px}
+</style>
+</head>
+<body>
+
+<!-- ===== 屏0 开屏 ===== -->
+<div id="scr-splash" class="screen on">
+  <div class="splash-in">
+    <span class="star splash-star1">·</span><span class="star splash-star2">·</span><span class="star splash-star3">·</span>
+    <span class="star splash-star4">·</span><span class="star splash-star5">·</span>
+    <div class="splash-time">
+      <div class="d" id="spDate"></div>
+      <div class="t" id="spClock">--:--</div>
+      <div class="w" id="spWeek"></div>
+    </div>
+    <div class="splash-mid">
+      <div class="planet-wrap" id="planetBtn">
+        <div class="orbit o1"></div><div class="orbit o2"></div>
+        <div class="planet">
+          <span class="arc a1"></span><span class="arc a2"></span><span class="arc a3"></span>
+          <span class="blob b1"></span><span class="blob b2"></span><span class="hi"></span>
+        </div>
+      </div>
+      <div class="splash-hint serif">· 轻触星球 ·</div>
+    </div>
+    <div class="splash-quote">
+      <div id="tdQuote" style="font-size:12.5px;color:#8a8275;line-height:1.9;padding:0 10px;min-height:22px;text-wrap:balance">…</div>
+      <button class="act" style="font-size:10.5px;margin-top:2px" onclick="nextQuote()">换一句 ↻</button>
+    </div>
+    <div class="splash-motto serif">我无限地爱着新的一日</div>
+  </div>
+</div>
+
+<!-- ===== 屏1 目录 ===== -->
+<div id="scr-map" class="screen">
+  <div class="map-in">
+    <span class="map-top"><button class="map-back" onclick="go('splash')" aria-label="回开屏">‹</button></span><span class="map-date" id="mapDate"></span>
+    <div class="map-title">the map of me</div>
+    <div class="map-clock">
+      <div id="mapClock">--:--</div>
+    </div>
+    <div class="map-bar">
+      <div style="height:2px;background:var(--line);border-radius:2px;margin:0 26%;overflow:hidden">
+        <div style="height:100%;width:0;background:var(--ink);border-radius:3px;transition:width .5s" id="tdBar"></div>
+      </div>
+      <div style="font-size:10.5px;color:var(--brown-faint);letter-spacing:1px;margin-top:6px" id="tdRemain">今天还剩 -- 小时 -- 分</div>
+    </div>
+    <div class="map-mid">
+      <div class="map-planet">
+        <div class="ring"></div>
+        <div class="mini"><span class="a a1"></span><span class="a a2"></span><span class="a a3"></span></div>
+      </div>
+      <div class="map-list" id="mapList"></div>
+    </div>
+    <div class="map-tools">
+      <button class="linkdim" onclick="showExport()">导出 · 备份</button>
+      <span class="linkdim-sep">·</span>
+      <button class="linkdim" onclick="showSync()">云端同步</button>
+      <span class="linkdim-sep">·</span>
+      <button class="linkdim" onclick="checkUpdate()">检查更新</button>
+    </div>
+    <div class="map-motto">我无限地爱着新的一日</div>
+  </div>
+</div>
+
+<!-- ===== 屏2+ 内容页 ===== -->
+<div id="scr-page" class="screen">
+  <div class="page-in">
+    <div class="pg-head">
+      <button class="pg-back" onclick="go('map')" aria-label="返回">‹</button>
+      <div class="pg-title"><span class="en" id="pgEn"></span><span class="cn" id="pgCn"></span></div>
+      <span class="pg-date" id="pgDate"></span>
+    </div>
+
+    <!-- Wander -->
+    <div id="v-wander" style="display:none;flex-direction:column;flex:1">
+      <div class="sec">
+      <div class="sec-title">写下一念<span class="side">任思绪漫游 · 我的日记本</span></div>
+      <textarea id="roamInput" rows="4" placeholder="此刻有什么闪过，就记下什么…读的人是未来的自己，她会包容现在的你。"></textarea>
+      <div class="btn-row"><button class="pill" onclick="addRoam()">记下</button></div>
+      </div>
+      <div class="sec">
+      <div class="sec-title">走过的日子<span class="side">倒序 · 最近在上</span></div>
+      <div id="roamList"></div>
+      </div>
+      <div class="free-zone"></div>
+      <div class="footnote">想到哪写到哪，不用成文</div>
+    </div>
+
+    <!-- Collect -->
+    <div id="v-collect" style="display:none;flex-direction:column;flex:1">
+      <div class="sec">
+      <div class="sec-title">收下<span class="side">★ 送进今日一句</span></div>
+      <textarea id="collectInput" rows="2" placeholder="收下一句喜欢的话…" style="height:auto"></textarea>
+      <div class="btn-row"><button class="pill" onclick="addCollect()">收下</button></div>
+      </div>
+      <div class="sec">
+      <div class="sec-title">收下的句子<span class="side">★ = 金句池</span></div>
+      <div id="collectList"></div>
+      </div>
+      <div class="free-zone"></div>
+      <div class="footnote">★ 点亮后，会出现在目录页的「今日一句」里 · 情绪有点崩的时候，回来翻翻这些</div>
+    </div>
+
+    <!-- Emotion Tracker -->
+    <div id="v-emotion" style="display:none;flex-direction:column;flex:1">
+      <div class="sec">
+        <div class="sec-title" style="cursor:pointer" onclick="toggleQuad()">情绪四象限<span class="side" id="quadTri">收起 ▾</span></div>
+        <div class="emo-quad" id="quadBody">
+          <div class="quad-card" style="background:#FEF0E5"><b style="color:#C26337">A · 高愉悦 × 高能量</b>热情、兴奋、喜悦、专注</div>
+          <div class="quad-card" style="background:#E5F4F0"><b style="color:#2C7A62">B · 高愉悦 × 低能量</b>平静、满足、放松、惬意</div>
+          <div class="quad-card" style="background:#FBF3E2"><b style="color:#A66F1E">C · 低愉悦 × 高能量</b>焦虑、烦躁、愤怒、挫败</div>
+          <div class="quad-card" style="background:#EDF0F5"><b style="color:#57657E">D · 低愉悦 × 低能量</b>低落、无力、疲惫、绝望</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px">
+        <button class="pg-back" style="width:26px;height:26px;font-size:14px" onclick="emoShift(-1)">‹</button>
+        <span id="emoMonthLabel" style="font-size:13.5px;font-weight:600"></span>
+        <button class="pg-back" style="width:26px;height:26px;font-size:14px" onclick="emoShift(1)">›</button>
+      </div>
+      <div class="subtabs" id="emoTabs"></div>
+      <div id="emoTrack" style="display:none">
+        <div class="sec"><div class="sec-title">本月情绪<span class="side">点一天记录 · 区可多选</span></div><div id="emoCalWrap"></div></div>
+        <div id="emoDayEditor" style="display:none;margin-top:8px"></div>
+      </div>
+            <div id="emoDeep" style="display:none"></div>
+      <div class="free-zone"></div>
+      <div class="footnote">看见情绪周期规律，挖掘来处与去处</div>
+    </div>
+
+    <!-- Sleep Tracker -->
+    <div id="v-sleep" style="display:none;flex-direction:column;flex:1">
+      <div class="sec" id="slpIntentCard">
+        <div class="sec-title">现阶段意图<span class="side">只记方向 · 无达标判定</span></div>
+        <div id="slpIntentBody"></div>
+        <div id="slpIntentEditor" style="display:none"></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px">
+        <button class="pg-back" style="width:26px;height:26px;font-size:14px" onclick="slpShift(-1)">‹</button>
+        <span id="slpMonthLabel" style="font-size:13.5px;font-weight:600"></span>
+        <button class="pg-back" style="width:26px;height:26px;font-size:14px" onclick="slpShift(1)">›</button>
+      </div>
+      <div class="subtabs" id="slpTabs"></div>
+      <div id="slpTrack" style="display:none">
+        <div class="sec">
+          <div class="sec-title">本月睡眠<span class="side">颜色 = 醒来精力 · 点天打卡</span></div>
+          <div id="slpCalWrap"></div>
+          <div style="display:flex;gap:12px;margin-top:9px;font-size:11px;color:var(--faint);flex-wrap:wrap">
+            <span><i class="cal-dot" style="background:#4A7BA7"></i> 精力好</span>
+            <span><i class="cal-dot" style="background:#6B8F6B"></i> 中等</span>
+            <span><i class="cal-dot" style="background:#A9A29A"></i> 很差</span>
+            <span style="margin-left:auto">没记的日子留空，不提醒</span>
+          </div>
+        </div>
+        <div id="slpDayEditor" style="display:none"></div>
+      </div>
+      <div id="slpReview" style="display:none"></div>
+      <div id="slpTrend" style="display:none"></div>
+      <div class="free-zone"></div>
+      <div class="footnote">研究自己，找到适合自己的休息方式</div>
+    </div>
+
+    <!-- Direction -->
+    <div id="v-direction" style="display:none;flex-direction:column;flex:1">
+      <button class="d-head" onclick="toggleD('anti')">
+        <span><span class="d-tri" id="dTri-anti">▸</span> 反愿景</span>
+        <span class="side">最后同步 2026-10-23</span>
+      </button>
+      <div id="dBody-anti" class="vision-card" style="display:none">我怕十年后，过得不快乐不自由，还是一只“井底之蛙”，怕没有过上我想要的生活，怕看病的钱都没有，怕养不起老。
+
+我怕这一辈子都找不出一件我真正擅长的事情，我怕别人问我做什么工作？有什么产出？方法论是什么？成就如何？我一句话都说不出来。
+
+我怕这一辈子都活在“不可控”的状态里，总会因为别人的问题，导致我的工作量暴增，活在“什么时候才是个头”，却没有能力逃离出来的恐慌之下。</div>
+
+      <button class="d-head" onclick="toggleD('vision')">
+        <span><span class="d-tri" id="dTri-vision">▸</span> 愿景</span>
+        <span class="side">最后同步 2026-10-23</span>
+      </button>
+      <div id="dBody-vision" class="vision-card" style="display:none">我要对我的生活、工作有绝对的掌控权，我想停的时候就停，不用因为任何人的指令或需求，陷入一种很被动的状态之中。
+
+五年后，我 33 了，已经拥有了 100w 的存款。那个时候的我，一定已经能够非常自信地说出那句“我很满意我自己”的话了。
+
+五年后的我，已经拥有一个我全款买下来的小别墅，过上了不用给别人打工的日子，有一个自己的工作室，可以自己安排工作、休假的时间，有了想出发就出发的自由和底气，有能力去到全国各地，感受不同的文化，拥有更丰富的见解。
+
+五年后的我，有规律的作息，健康的饮食，强健的体魄，精气神充足的气血状态，是个多语言能力者，尤其擅长中英德三门语言，是一个无论外在还是内在，都非常有魅力的人，有很多的兴趣爱好，有独特的审美能力，在做着自己喜欢的事情，有明确的目标，知道每一天具体要做的事，能够从这些事里锻炼自己的能力。
+
+总而言之，五年后，我一定已经在做着那件我喜欢我擅长，还能让我获得经济自由和生活底气的事情。</div>
+
+      <button class="d-head" onclick="toggleD('goals')">
+        <span><span class="d-tri" id="dTri-goals">▾</span> 今年的目标</span>
+        <span class="side">目标越清晰，行动越坚定</span>
+      </button>
+      <div id="dBody-goals">
+        <div style="margin:0 0 6px"><select id="fiveYear" onchange="setFiveYear(this.value)" style="font-family:inherit;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--fill);color:var(--faint);outline:none;cursor:pointer"></select></div>
+        <div id="fiveList"></div>
+        <div id="fiveArch"></div>
+      </div>
+
+      <button class="d-head" onclick="toggleD('check')">
+        <span><span class="d-tri" id="dTri-check">▾</span> 今日打卡</span>
+        <span class="side" id="checkMeta">本月已打 0 天</span>
+      </button>
+      <div id="dBody-check">
+        <div style="font-size:11px;color:#8a887e;background:#f6f5f0;border-radius:8px;padding:8px 10px;margin:2px 0 8px;line-height:1.9;white-space:nowrap;overflow-x:auto">如果今晚太累或加班，那么就打开「不背单词」学 10 个单词。<br>如果只做得完一步，那么就完成完整学习任务里的任意一步。<br>如果断了一天以上，那么不陷入自责情绪了，接着往下学习。</div>
+        <div style="margin:2px 0 8px;display:flex;gap:6px;align-items:center" id="last7"></div>
+        <div id="dirCal"></div>
+        <div id="dirEditCard" style="display:none"></div>
+        <div id="checkList"></div>
+      </div>
+
+      <div class="d-head">
+        <span onclick="toggleD('sub')" style="cursor:pointer;flex:1;display:flex;align-items:baseline;justify-content:space-between">
+          <span><span class="d-tri" id="dTri-sub">▾</span> 减法人生</span>
+          <span class="side">比起做加法，做减法才是最佳解法</span>
+        </span>
+        <button class="d-plus" onclick="addAvoidPrompt()" title="添加一条">＋</button>
+      </div>
+      <div id="dBody-sub">
+        <div id="avoidList"></div>
+      </div>
+
+      <div class="free-zone"></div>
+      <div class="footnote" id="fiveNote"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 移存目标选择 -->
+<div id="picker">
+  <div class="panel">
+    <button class="pi" onclick="pickTo('roam')">移到 漫游手记</button>
+    <button class="pi" onclick="pickTo('collect')">移到 收集</button>
+    <button class="pi" onclick="pickTo('five')">移到 五件事</button>
+    <button class="pi" onclick="pickTo('avoid')">移到 减法人生</button>
+    <button class="pi cancel" onclick="hidePicker()">取消</button>
+  </div>
+</div>
+
+<!-- 五件事已满 · 25/5 联动 -->
+<div id="fullPicker">
+  <div class="panel">
+    <div style="font-size:12px;color:var(--sub);padding:12px 14px 4px;line-height:1.7;text-align:left">五件事已满。点一件当场放下，新的事补位——</div>
+    <div id="fpList"></div>
+    <button class="pi" onclick="fpChoice('sub')">写进减法人生</button>
+    <button class="pi cancel" onclick="hideFullPicker()">算了，不加</button>
+  </div>
+</div>
+
+<!-- 编辑面板 -->
+<div id="editPanel" style="display:none;position:fixed;inset:0;z-index:90;align-items:center;justify-content:center;background:rgba(40,37,32,.22)">
+  <div style="background:#fff;border-radius:16px;width:min(380px,92vw);padding:18px 16px 16px;max-height:86vh;display:flex;flex-direction:column">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div id="editPanelTitle" style="font-size:15px;font-weight:600">编辑</div>
+      <button class="linkdim" style="font-size:11px" onclick="hideEdit()">关闭</button>
+    </div>
+    <div id="editDate" style="font-size:11.5px;color:var(--faint);margin-bottom:8px"></div>
+    <textarea id="editTextarea" style="width:100%;flex:1;min-height:30vh;font-size:16px;line-height:1.55;color:var(--ink);border:1px solid var(--line);background:var(--fill);border-radius:10px;padding:10px;outline:none;resize:vertical"></textarea>
+    <label id="editStepsRow" style="display:none;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--sub)"><input type="checkbox" id="editFiveSteps" style="accent-color:#3b5b7e;width:16px;height:16px"> 启用打卡步骤（每日 4 步 + 兜底）</label>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="s-pill alt" style="margin-top:0;flex:1" onclick="hideEdit()">取消</button>
+      <button class="s-pill" style="margin-top:0;flex:1" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 睡眠草稿弹窗面板 -->
+<div id="slpPanel" style="display:none;position:fixed;inset:0;z-index:91;align-items:center;justify-content:center;background:rgba(40,37,32,.22)">
+  <div style="background:#fff;border-radius:16px;width:min(380px,92vw);padding:18px 16px 16px;max-height:86vh;overflow-y:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div id="slpPanelTitle" style="font-size:15px;font-weight:600">草稿</div>
+      <button class="linkdim" style="font-size:11px" onclick="hideSlpPanel()">关闭</button>
+    </div>
+    <div id="slpPanelBody"></div>
+  </div>
+</div>
+
+<!-- 情绪日记弹窗面板 -->
+<div id="emoPanel" style="display:none;position:fixed;inset:0;z-index:91;align-items:center;justify-content:center;background:rgba(40,37,32,.22)">
+  <div style="background:#fff;border-radius:16px;width:min(380px,92vw);padding:18px 16px 16px;max-height:86vh;overflow-y:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div id="emoPanelTitle" style="font-size:15px;font-weight:600">三层日记</div>
+      <button class="linkdim" style="font-size:11px" onclick="hideEmoPanel()">关闭</button>
+    </div>
+    <div id="emoPanelBody"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="s-pill alt" style="margin-top:0;flex:1" onclick="hideEmoPanel()">取消</button>
+      <button class="s-pill" style="margin-top:0;flex:1" onclick="saveEmoPanel()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 同步面板 -->
+<div id="syncPanel" style="display:none;position:fixed;inset:0;z-index:90;align-items:center;justify-content:center;background:rgba(40,37,32,.22)">
+  <div style="background:#fff;border-radius:16px;width:min(340px,90vw);padding:20px 18px 18px;max-height:88vh;overflow-y:auto">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <div style="font-size:15px;font-weight:600">云端同步</div>
+      <button class="linkdim" style="font-size:11px" onclick="hideSync()">关闭</button>
+    </div>
+    <div id="syncBody"></div>
+  </div>
+</div>
+
+<!-- 日期范围面板（自定义导出） -->
+<div id="dateRangePanel" style="display:none;position:fixed;inset:0;z-index:91;align-items:center;justify-content:center;background:rgba(40,37,32,.22)">
+  <div style="background:#fff;border-radius:16px;width:min(360px,90vw);padding:20px 18px 16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div style="font-size:15px;font-weight:600">自定义时间范围</div>
+      <button class="linkdim" style="font-size:11px" onclick="hideDateRange()">关闭</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--faint);margin:6px 0 14px;line-height:1.6">留空表示不限制那一边（默认填上个月到今天）。</div>
+    <div style="font-size:11.5px;color:var(--sub);margin-bottom:6px;letter-spacing:.5px">从</div>
+    <input type="date" id="rangeFrom" style="width:100%;font-size:16px;line-height:1.4;padding:9px 11px;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;margin-bottom:12px;color:var(--ink)">
+    <div style="font-size:11.5px;color:var(--sub);margin-bottom:6px;letter-spacing:.5px">到</div>
+    <input type="date" id="rangeTo" style="width:100%;font-size:16px;line-height:1.4;padding:9px 11px;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;margin-bottom:14px;color:var(--ink)">
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="s-pill alt" style="margin-top:0;flex:1" onclick="hideDateRange()">取消</button>
+      <button class="s-pill" style="margin-top:0;flex:1" onclick="doCustomExport()">导出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导出面板 -->
+<div id="exportPanel" style="display:none;position:fixed;inset:0;z-index:90;align-items:center;justify-content:center;background:rgba(40,37,32,.22)">
+  <div style="background:#fff;border-radius:16px;width:min(360px,90vw);padding:20px 18px;max-height:88vh;overflow-y:auto">
+    <div style="font-size:15px;font-weight:600;margin-bottom:6px">导出 / 备份</div>
+    <div style="font-size:11.5px;color:var(--faint);margin-bottom:14px;line-height:1.6">导出 Markdown：选一段时间范围，复制后贴进知识库收件箱。</div>
+    <div style="font-size:11.5px;color:var(--sub);margin-bottom:6px;letter-spacing:.5px">导出 Markdown</div>
+    <button class="s-pill" style="margin-top:0;width:100%" onclick="showDateRange()">自定义范围 · 年月日</button>
+    <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)"><input type="checkbox" id="expRoam" checked> 漫游 / 闪念</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)"><input type="checkbox" id="expCollect" checked> 收集</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)"><input type="checkbox" id="expDir" checked> Direction</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)"><input type="checkbox" id="expMood" checked> 情绪日记</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)"><input type="checkbox" id="expSleep" checked> 睡眠打卡</label>
+    </div>
+    <div style="font-size:11px;color:var(--faint);margin-top:6px;line-height:1.6">不包含反愿景 / 愿景 / 目标清单（正本在知识库）。导出后：打卡 → 贴《英语阅读｜10周学习目标》；减法新增 → 贴《我的人生系统》；情绪 → Self《情绪记录》；睡眠 → Self《身体·运动·表达》· 作息与身体信号。</div>
+    <div style="font-size:11.5px;color:var(--sub);margin:14px 0 6px;letter-spacing:.5px">备份 / 恢复</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="pill" style="background:#f1efe9;color:var(--ink)" onclick="backupJSON()">完整备份 JSON</button>
+      <button class="pill" style="background:transparent;border:1px solid var(--line);color:var(--sub)" onclick="pickRestoreJSON()">从 JSON 恢复（合并式）</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" style="display:none" onchange="restoreFromJSON(this.files[0]);this.value=''">
+      <button class="pill" style="background:transparent;border:1px solid var(--line);color:var(--faint);padding:7px" onclick="hideExport()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="syncDot" onclick="showSync()" title="云端同步"></div>
+
+<script>
+(function(){
+/* ============ 基础 ============ */
+var KEY='liz-workbench-v2';
+var storageFail=false,storageWarned=false;
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function pad2(x){return ('0'+x).slice(-2)}
+function today(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function todayCn(){var wd=['日','一','二','三','四','五','六'];var d=new Date();
+  return d.getFullYear()+'.'+pad2(d.getMonth()+1)+'.'+pad2(d.getDate())+' 周'+wd[d.getDay()]}
+var MON_EN=['Jan.','Feb.','Mar.','Apr.','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+var WD_EN=['Sun.','Mon.','Tues.','Wed.','Thurs.','Fri.','Sat.'];
+/* 归档章：2026｜Sept. */
+function archOf(dateStr){
+  if(!dateStr)return '';
+  var p=String(dateStr).split('-');
+  if(p.length<2)return dateStr;
+  var m=parseInt(p[1],10);var y=parseInt(p[0],10);
+  return (isNaN(m)?'':y+'｜'+(MON_EN[m-1]||''))||dateStr;
+}
+/* 单条日期：09.10 Thurs. */
+function archDay(dateStr){
+  if(!dateStr)return '';
+  var d=new Date(dateStr);
+  if(isNaN(d.getTime()))return dateStr;
+  return pad2(d.getMonth()+1)+'.'+pad2(d.getDate())+' '+WD_EN[d.getDay()];
+}
+/* 周标签：Week 37 · Sept. 7-13  （周一为首） */
+function archWeek(dateStr){
+  var d=new Date(dateStr||new Date());
+  if(isNaN(d.getTime()))return '';
+  var off=(d.getDay()+6)%7;
+  var mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-off);
+  var sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+  var jan1=new Date(mon.getFullYear(),0,1);
+  var w=Math.ceil(((mon-jan1)/86400000+jan1.getDay()+1)/7);
+  var a=mon.getMonth(),b=sun.getMonth();
+  var range=(a===b)
+    ?(MON_EN[a]+' '+mon.getDate()+'-'+sun.getDate())
+    :(MON_EN[a]+' '+mon.getDate()+' - '+MON_EN[b]+' '+sun.getDate());
+  return 'Week '+w+' · '+range;
+}
+function nowHM(){var n=new Date();return pad2(n.getHours())+':'+pad2(n.getMinutes())}
+/* ---- 按月分组 + 可折叠 ---- */
+function ymOf(dateStr){var p=String(dateStr||'').split('-');return (p[0]&&p[1])?p[0]+'-'+p[1]:''}
+/* ywOf: yyyy-Wxx 格式（ISO 周 · 用 Thursday 决定年份归属） */
+function ywOf(dateStr){
+  var d=new Date(dateStr);if(isNaN(d))return '';
+  var off=(d.getDay()+6)%7;
+  var mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-off);
+  var thu=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+3);
+  var jan1=new Date(thu.getFullYear(),0,1);
+  var w=Math.ceil(((mon-jan1)/86400000+jan1.getDay()+1)/7);
+  return thu.getFullYear()+'-W'+pad2(w);
+}
+/* weekTitle: yyyy-Wxx → "Week 37 · Sept. 7-13" */
+function weekTitle(yw){
+  var m=String(yw||'').match(/^(\d{4})-W(\d{2})$/);if(!m)return yw;
+  var y=parseInt(m[1],10),w=parseInt(m[2],10);
+  var jan1=new Date(y,0,1);
+  var mon=new Date(jan1.getFullYear(),jan1.getMonth(),jan1.getDate()+(w-1)*7-(jan1.getDay()+6)%7);
+  var sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+  return 'Week '+w+' · '+MON_EN[mon.getMonth()]+' '+mon.getDate()+'-'+sun.getDate();
+}
+function archTitle(ym){var p=ym.split('-');var m=parseInt(p[1],10);
+  return (p[0]+'｜'+(MON_EN[m-1]||''))||ym}
+function isCollapsed(grp,ym){
+  var f=store.fold||{};
+  if(f[grp]&&ym in f[grp])return f[grp][ym]; /* 用户选过则遵循 */
+  /* 没选过：最近的月份展开，其余收起 */
+  var cur=ymOf(today());
+  return ym!==cur;
+}
+function isCollapsedWeek(grp,yw){
+  var f=store.foldWeek||{};
+  if(f[grp]&&yw in f[grp])return f[grp][yw];
+  var cur=ywOf(today());
+  return yw!==cur;
+}
+function toggleGroup(grp,ym){
+  store.fold=store.fold||{};
+  store.fold[grp]=store.fold[grp]||{};
+  store.fold[grp][ym]=!isCollapsed(grp,ym);
+  save();
+  if(grp==='dump')renderDump();
+  if(grp==='roam')renderRoam();
+  if(grp==='collect')renderCollect();
+}
+function toggleWeek(grp,yw){
+  store.foldWeek=store.foldWeek||{};
+  store.foldWeek[grp]=store.foldWeek[grp]||{};
+  store.foldWeek[grp][yw]=!isCollapsedWeek(grp,yw);
+  save();
+  if(grp==='dump')renderDump();
+  if(grp==='roam')renderRoam();
+  if(grp==='collect')renderCollect();
+}
+window.toggleGroup=toggleGroup;window.toggleWeek=toggleWeek;
+/* arr 需含 date；itemHtml(it) 返回行 html；opts.subGroup='week' 加周子分组 */
+function groupedHtml(arr,grp,itemHtml,opts){
+  opts=opts||{};
+  if(!arr||!arr.length)return '';
+  var sub=opts.subGroup==='week';
+  /* 第一层：ym 月份 */
+  var months={},mOrder=[];
+  arr.forEach(function(it){
+    var ym=ymOf(it.date)||'xxxx-xx';
+    if(!months[ym]){months[ym]={};mOrder.push(ym)}
+    if(sub){
+      var yw=ywOf(it.date)||'xxxx-W00';
+      if(!months[ym][yw])months[ym][yw]=[];
+      months[ym][yw].push(it);
+    }else{
+      if(!months[ym].list)months[ym].list=[];
+      months[ym].list.push(it);
+    }
+  });
+  function countMonth(g){
+    if(g.list)return g.list.length;
+    var n=0;Object.keys(g).forEach(function(k){n+=g[k].length});return n;
+  }
+  function renderMonthBody(g){
+    if(!sub)return (g.list||[]).map(itemHtml).join('');
+    var yws=Object.keys(g).sort().reverse();
+    var h='';
+    yws.forEach(function(yw){
+      var open=!isCollapsedWeek(grp,yw);
+      h+='<button class="grp-sub" onclick="toggleWeek(\''+grp+'\',\''+yw+'\')">'+
+         '<span class="tri">'+(open?'▾':'▸')+'</span><span>'+esc(weekTitle(yw))+'</span>'+
+         '<span class="cnt">'+g[yw].length+'</span></button>'+
+         '<div class="grp-b'+(open?'':' collapsed')+'">'+g[yw].map(itemHtml).join('')+'</div>';
+    });
+    return h;
+  }
+  var h='';
+  mOrder.forEach(function(ym){
+    var open=!isCollapsed(grp,ym);
+    h+='<button class="grp-h" onclick="toggleGroup(\''+grp+'\',\''+ym+'\')">'+
+       '<span class="tri">'+(open?'▾':'▸')+'</span><span>'+esc(archTitle(ym))+'</span>'+
+       '<span class="cnt">'+countMonth(months[ym])+'</span></button>'+
+       '<div class="grp-b'+(open?'':' collapsed')+'">'+renderMonthBody(months[ym])+'</div>';
+  });
+  return h;
+}
+function weekTag(){var d=new Date(),x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);
+  var y=x.getFullYear();var w=Math.ceil((((x-new Date(y,0,1))/86400000)+x.getDay()+1)/7);return y+' 第'+w+'周'}
+function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show')},1900)}
+function warnStorage(){if(storageWarned)return;storageWarned=true;
+  setTimeout(function(){toast('此预览环境无法本地存储，数据仅本次有效；部署后即可保存')},400)}
+function save(){if(storageFail){warnStorage();return}
+  try{localStorage.setItem(KEY,JSON.stringify(store));pushSoon()}catch(e){storageFail=true;warnStorage()}}
+function load(){try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);store=Object.assign(store,o)}}catch(e){storageFail=true}}
+
+/* ============ 云端同步（Gist） ============ */
+var TOKEN_KEY='liz-wb-token', GIST_ID_KEY='liz-wb-gistid', LAST_KEY='liz-wb-lastsync';
+function getToken(){return localStorage.getItem(TOKEN_KEY)||''}
+function getGistId(){return localStorage.getItem(GIST_ID_KEY)||''}
+function setGistId(id){if(id)localStorage.setItem(GIST_ID_KEY,id);else localStorage.removeItem(GIST_ID_KEY)}
+function clearSync(){
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(GIST_ID_KEY);
+  localStorage.removeItem(LAST_KEY);
+}
+function bumpLast(){try{localStorage.setItem(LAST_KEY,String(Date.now()))}catch(e){}}
+function setSyncStatus(s){
+  var d=document.getElementById('syncDot');
+  if(!d)return;
+  d.classList.remove('ok','syn','err');
+  if(s)d.classList.add(s);
+}
+function timeAgo(ts){
+  ts=parseInt(ts||'0',10);if(!ts)return '从未同步';
+  var s=Math.floor((Date.now()-ts)/1000);
+  if(s<60)return s+' 秒前';
+  if(s<3600)return Math.floor(s/60)+' 分钟前';
+  if(s<86400)return Math.floor(s/3600)+' 小时前';
+  return Math.floor(s/86400)+' 天前';
+}
+function getSyncStatusText(){
+  var d=document.getElementById('syncDot');if(!d)return '';
+  if(d.classList.contains('ok'))return '✓ 已同步';
+  if(d.classList.contains('syn'))return '同步中…';
+  if(d.classList.contains('err'))return '✕ 同步失败';
+  return '已配置';
+}
+
+function totalItems(o){return (o.dump||[]).length+(o.roam||[]).length+(o.collect||[]).length+(o.five||[]).length+(o.avoid||[]).length}
+
+async function pushGist(){
+  var token=getToken(), gistId=getGistId();
+  if(!token)return false;
+  /* 空数据保护：本地几乎没内容时，绝不推空覆盖云端 */
+  if(totalItems(store)===0 && (store.quotes||[]).length<=8){
+    if(gistId){toast('本地没有内容，跳过上传（云端不受影响）');setSyncStatus('ok')}
+    return false;
+  }
+  setSyncStatus('syn');
+  /* 已有云端时：先拉远端合并进本地，再推送合并结果——push 永不覆盖丢失 */
+  if(gistId){
+    try{
+      var gr=await fetch('https://api.github.com/gists/'+gistId,{
+        headers:{'Authorization':'token '+token,'Accept':'application/vnd.github+json'}
+      });
+      if(gr.ok){
+        var gd=await gr.json();
+        var gf=gd.files&&gd.files['planet.json'];
+        if(gf){
+          try{
+            var remote=JSON.parse(gf.content);
+            if(remote&&typeof remote==='object'){
+              mergeStore(remote);
+            }
+          }catch(pe){console.error('push merge parse',pe)}
+        }
+      }
+      /* 404 等错误留给下方 PATCH 兜底处理 */
+    }catch(ge){console.error('push pre-fetch',ge)}
+  }
+  var body={
+    description:'Planet · the map of me backup',
+    public:false,
+    files:{'planet.json':{content:JSON.stringify(store,null,2)}}
+  };
+  var url=gistId?'https://api.github.com/gists/'+gistId:'https://api.github.com/gists';
+  var method=gistId?'PATCH':'POST';
+  try{
+    var resp=await fetch(url,{
+      method:method,
+      headers:{'Authorization':'token '+token,'Content-Type':'application/json','Accept':'application/vnd.github+json'},
+      body:JSON.stringify(body)
+    });
+    if(!resp.ok){
+      var errTxt=await resp.text();
+      if(resp.status===401){setSyncStatus('err');toast('Token 无效，请重新配置');return false}
+      if(resp.status===404){setGistId(null);setSyncStatus('err');toast('云端备份不存在，已断开');return false}
+      throw new Error(resp.status+' '+errTxt.slice(0,60));
+    }
+    var data=await resp.json();
+    if(!gistId){setGistId(data.id);toast('已创建云端备份')}
+    bumpLast();setSyncStatus('ok');return true;
+  }catch(e){
+    setSyncStatus('err');
+    console.error('pushGist',e);
+    toast('同步失败：'+e.message);
+    return false;
+  }
+}
+
+/* ============ 增量合并核心：任何一边的数据都不被覆盖 ============ */
+function isTomb(k,key){return (store.tomb||[]).some(function(y){return y&&y.k===k&&y.key===key})}
+function addTomb(k,key){store.tomb=store.tomb||[];if(!key)return;var at=Date.now();
+  var dup=store.tomb.find(function(y){return y&&y.k===k&&y.key===key});
+  if(dup){if(at>(dup.at||0))dup.at=at}else{store.tomb.push({k:k,key:key,at:at})}}
+function mergeByIdLists(localArr,remoteArr,tombK){
+  var seen={};var out=localArr.slice();var added=0;
+  localArr.forEach(function(x){if(x&&x.id)seen[x.id]=true});
+  (remoteArr||[]).forEach(function(x){
+    if(!x||!x.id)return;
+    if(tombK&&isTomb(tombK,x.id))return;
+    if(!seen[x.id]){out.push(x);seen[x.id]=true;added++}
+  });
+  return {list:out,added:added};
+}
+function mergeStore(remote){
+  if(!remote||typeof remote!=='object')return {added:0};
+  var before=totalItems(store);
+  var added=0;
+  /* 墓碑同步：删除操作跨设备生效（墓碑 30 天后自动过期） */
+  store.tomb=store.tomb||[];
+  (remote.tomb||[]).forEach(function(x){
+    if(!x||!x.k||!x.key)return;
+    var dup=store.tomb.find(function(y){return y&&y.k===x.k&&y.key===x.key});
+    if(dup){if((x.at||0)>(dup.at||0))dup.at=x.at}
+    else{store.tomb.push(x);added++}
+  });
+  store.tomb=store.tomb.filter(function(x){return x&&(x.at||0)>Date.now()-30*86400000});
+  /* dump/roam/collect：本地剔除墓碑，远端命中墓碑不加回 */
+  ['dump','roam','collect'].forEach(function(k){
+    store[k]=(store[k]||[]).filter(function(x){return x&&x.id&&!isTomb(k,x.id)});
+    var r=mergeByIdLists(store[k]||[],remote[k]||[],k);
+    store[k]=r.list;
+    added+=r.added;
+  });
+  /* five：远端有 id 的条目先认领本地同内容条目（不能先补随机 id），再并集；墓碑按 id 过滤 */
+  var rf=(remote.five||[]).filter(function(f){return !(f&&f.id&&isTomb('five',f.id))});
+  var seenT={};
+  store.five=store.five.filter(function(f){return !isTomb('five',f.id)});
+  store.five.forEach(function(f){seenT[(f.t||'')+'|'+(f.year||'')]=true});
+  rf.forEach(function(f){
+    if(!f)return;
+    if(f.id){
+      var dup=store.five.find(function(x){return x.id===f.id});
+      if(dup){
+        Object.keys(f).forEach(function(k){if(dup[k]===undefined||dup[k]===''||dup[k]===null)dup[k]=f[k]});
+      }else{
+        var same=store.five.find(function(x){return !x.id&&(x.t||'')===(f.t||'')&&(x.year||'')===(f.year||'')});
+        if(same){same.id=f.id}
+        else{store.five.push(f);added++}
+      }
+    }else{
+      var key=(f.t||'')+'|'+(f.year||'');
+      if(!seenT[key]){store.five.push(f);seenT[key]=true;added++}
+    }
+  });
+  ensureFiveMigrate();
+  /* avoid：墓碑按 t 过滤（本地与远端双向） */
+  var aSeen={};
+  store.avoid=store.avoid.filter(function(a){var t=(typeof a==='string')?a:(a&&a.t);return t&&!isTomb('avoid',t)});
+  store.avoid.forEach(function(a){aSeen[a.t]=true});
+  (remote.avoid||[]).forEach(function(a){
+    if(!a)return;
+    var o=(typeof a==='string')?{t:a,seed:SEED_AVOIDS.indexOf(a)>-1}:a;
+    if(o.t&&!aSeen[o.t]&&!isTomb('avoid',o.t)){store.avoid.push(o);aSeen[o.t]=true;added++}
+  });
+  /* quotes：墓碑按 t 过滤（collect 删除时连带记墓碑） */
+  var qSeen={};
+  store.quotes=store.quotes.filter(function(q){return q&&q.t&&!isTomb('quote',q.t)});
+  store.quotes.forEach(function(q){qSeen[q.t]=true});
+  (remote.quotes||[]).forEach(function(q){
+    if(q&&q.t&&!qSeen[q.t]&&!isTomb('quote',q.t)){store.quotes.push(q);qSeen[q.t]=true;added++}
+  });
+  /* checks：按 日期→目标id→勾选数组 union（双设备不同日期互不覆盖） */
+  var rc=remote.checks||{};
+  store.checks=store.checks||{};
+  Object.keys(rc).forEach(function(d){
+    if(!store.checks[d]){store.checks[d]=rc[d];return}
+    Object.keys(rc[d]||{}).forEach(function(fid){
+      if(!store.checks[d][fid]){store.checks[d][fid]=rc[d][fid];return}
+      var seen={};store.checks[d][fid].forEach(function(x){seen[x]=true});
+      (rc[d][fid]||[]).forEach(function(x){if(!seen[x]){store.checks[d][fid].push(x);seen[x]=true}});
+    });
+  });
+  /* mood / sleep：逐键 union（v7f，双端互不覆盖） */
+  function mergeKeyed(dst,src){
+    Object.keys(src||{}).forEach(function(k){
+      var sv=src[k],dv=dst[k];
+      if(dv===undefined||dv===null||dv===''){dst[k]=sv;return}
+      if(Array.isArray(sv)&&Array.isArray(dv)){
+        var seen2={};dv.forEach(function(x){seen2[JSON.stringify(x)]=true});
+        sv.forEach(function(x){if(!seen2[JSON.stringify(x)])dv.push(x)});
+      }else if(sv&&dv&&typeof sv==='object'&&typeof dv==='object'){mergeKeyed(dv,sv)}
+    });
+  }
+  if(remote.mood){
+    store.mood=store.mood||{};
+    ['zones','diary','rev'].forEach(function(k){
+      store.mood[k]=store.mood[k]||{};mergeKeyed(store.mood[k],remote.mood[k]||{});
+    });
+    var dseen={};(store.mood.deep||[]).forEach(function(x){if(x&&x.id)dseen[x.id]=true});
+    (remote.mood.deep||[]).forEach(function(x){
+      if(x&&x.id&&!dseen[x.id]){store.mood.deep=store.mood.deep||[];store.mood.deep.push(x);dseen[x.id]=true;added++}
+    });
+  }
+  if(remote.sleep){
+    store.sleep=store.sleep||{};
+    store.sleep.days=store.sleep.days||{};
+    mergeKeyed(store.sleep.days,remote.sleep.days||{});
+    store.sleep.rev=store.sleep.rev||{};
+    mergeKeyed(store.sleep.rev,remote.sleep.rev||{});
+    store.sleep.tags=store.sleep.tags||{};
+    ['behavior','factors','body'].forEach(function(k){
+      store.sleep.tags[k]=store.sleep.tags[k]||[];
+      ((remote.sleep.tags||{})[k]||[]).forEach(function(t){if(store.sleep.tags[k].indexOf(t)<0)store.sleep.tags[k].push(t)});
+    });
+    if(!store.sleep.intent&&remote.sleep.intent)store.sleep.intent=remote.sleep.intent;
+    if(!store.sleep.pending&&remote.sleep.pending)store.sleep.pending=remote.sleep.pending;
+  }
+  /* dump/roam/collect 按 date 倒序（新在前，与分组渲染兼容） */
+  ['dump','roam','collect'].forEach(function(k){
+    store[k].sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+  });
+  return {added:added,after:totalItems(store),beforeTotal:before};
+}
+
+async function pullGist(){
+  var token=getToken(), gistId=getGistId();
+  if(!token||!gistId)return false;
+  setSyncStatus('syn');
+  try{
+    var resp=await fetch('https://api.github.com/gists/'+gistId,{
+      headers:{'Authorization':'token '+token,'Accept':'application/vnd.github+json'}
+    });
+    if(!resp.ok){
+      if(resp.status===401){setSyncStatus('err');toast('Token 无效');return false}
+      if(resp.status===404){setGistId(null);setSyncStatus('err');toast('云端备份已删除，已断开');return false}
+      throw new Error(resp.status);
+    }
+    var data=await resp.json();
+    var file=data.files&&data.files['planet.json'];
+    if(!file){toast('云端无 planet.json');setSyncStatus('ok');return false}
+    var remote=JSON.parse(file.content);
+    var r=mergeStore(remote||{});
+    save();
+    try{renderDump()}catch(e){}
+    try{renderRoam()}catch(e){}
+    try{renderCollect()}catch(e){}
+    try{renderDirection()}catch(e){}
+    toast(r.added>0?('同步完成：新增 '+r.added+' 条'):'已是最新');
+    bumpLast();setSyncStatus('ok');return true;
+  }catch(e){
+    setSyncStatus('err');
+    console.error('pullGist',e);
+    toast('拉取失败：'+e.message);
+    return false;
+  }
+}
+
+async function setupSync(token){
+  if(!token){toast('请粘贴 token');return}
+  localStorage.setItem(TOKEN_KEY,token);
+  setSyncStatus('syn');
+  var existingGist=getGistId();
+  if(existingGist){
+    await pullGist();
+    toast('已接入云端备份');
+    return;
+  }
+  /* 列 token 下的 gists，找已有的 Planet */
+  try{
+    var resp=await fetch('https://api.github.com/gists?per_page=100',{
+      headers:{'Authorization':'token '+token,'Accept':'application/vnd.github+json'}
+    });
+    if(resp.ok){
+      var list=await resp.json();
+      var found=list.find(function(g){return g.description && g.description.indexOf('Planet')>-1});
+      if(found){
+        setGistId(found.id);
+        await pullGist();
+        toast('已找到你的云端备份');
+        return;
+      }
+    }
+  }catch(e){console.error(e)}
+  /* 没找到 → 创建新的 */
+  await pushGist();
+}
+
+function showSync(){
+  var token=getToken(), gistId=getGistId(), lastTs=localStorage.getItem(LAST_KEY)||0;
+  var body=document.getElementById('syncBody');
+  if(!body)return;
+  if(!token){
+    body.innerHTML=
+      '<div style="font-size:12px;color:var(--sub);margin-top:2px;line-height:1.6">把数据备份到 GitHub Gist，手机电脑自动同步。</div>'+
+      '<input id="syncTokenInput" class="s-input" placeholder="ghp_xxx...  粘贴你的 token" autocomplete="off" spellcheck="false">'+
+      '<div class="s-help">· Token 只存在你这台浏览器，不上传到任何服务器<br>· GitHub → Settings → Developer settings → Personal access tokens 生成，只勾 <b>gist</b> 权限</div>'+
+      '<button class="s-pill" onclick="submitToken()">开始同步</button>';
+  }else{
+    body.innerHTML=
+      '<div class="s-row"><span class="s-key">状态</span><span class="s-val">'+getSyncStatusText()+'</span></div>'+
+      '<div class="s-row"><span class="s-key">Gist ID</span><span class="s-val muted" style="font-size:11px;font-family:ui-monospace,monospace">'+esc((gistId||'未创建').slice(0,14))+(gistId?'…':'')+'</span></div>'+
+      '<div class="s-row"><span class="s-key">上次同步</span><span class="s-val">'+timeAgo(lastTs)+'</span></div>'+
+      '<button class="s-pill" onclick="manualSync()">立即同步</button>'+
+      '<button class="s-pill alt" onclick="pullFromCloud()">从云端拉取</button>'+
+      '<button class="s-pill danger" onclick="disconnectSync()">关闭同步</button>';
+  }
+  document.getElementById('syncPanel').style.display='flex';
+}
+function hideSync(){document.getElementById('syncPanel').style.display='none'}
+function submitToken(){
+  var t=document.getElementById('syncTokenInput');
+  if(!t)return;
+  var v=t.value.trim();if(!v){toast('请粘贴 token');return}
+  setupSync(v).then(function(){showSync()});
+}
+function manualSync(){
+  setSyncStatus('syn');
+  pushGist().then(function(){
+    var lastTs=localStorage.getItem(LAST_KEY)||0;
+    showSync();
+  });
+}
+async function pullFromCloud(){
+  await pullGist();
+  showSync();
+}
+function disconnectSync(){
+  if(!confirm('确定关闭同步？本地数据保留，但不会自动上传。'))return;
+  clearSync();
+  setSyncStatus('off');
+  showSync();
+  toast('已关闭同步');
+}
+
+/* debounce push：写入后 2.5s 自动同步 */
+var _pushT=null;
+function pushSoon(){
+  if(!getToken())return;
+  if(_pushT)clearTimeout(_pushT);
+  setSyncStatus('syn');
+  _pushT=setTimeout(function(){pushGist()},2500);
+}
+
+/* 种子金句 */
+var SEEDS=[
+  {t:'野心、执行力、坚持，这三样东西会无限托举你到命运之上。',src:'flomo'},
+  {t:'自我是做出来的，不是想出来的。',src:'flomo'},
+  {t:'情绪得砸出去，让局面改变。',src:'flomo'},
+  {t:'先潦草开始，再慢慢修正。',src:'flomo'},
+  {t:'我不是好胜，我是要强。',src:'flomo'},
+  {t:'思想要通透，行为不让步。',src:'flomo'},
+  {t:'把"我不擅长"改成"我正在探索"。',src:'flomo'},
+  {t:'别慌，你还在序章里。',src:'flomo'}
+];
+var store={quotes:SEEDS.slice(),dump:[],roam:[],collect:[],five:[],avoid:[],checks:{},qi:-1,fold:{},foldD:{}};
+load();
+
+/* ============ 视图切换 ============ */
+function go(v){
+  var screens={splash:document.getElementById('scr-splash'),map:document.getElementById('scr-map'),page:document.getElementById('scr-page')};
+  Object.keys(screens).forEach(function(k){screens[k].classList.remove('on')});
+  if(v==='map'){renderMap();screens.map.classList.add('on');document.getElementById('scr-map').scrollTop=0;return}
+  if(v==='splash'){screens.splash.classList.add('on');renderQuote();return}
+  /* page */
+  var name=v.replace('page-','');
+  screens.page.classList.add('on');
+  setPageMeta(name);renderAll(name);
+  document.getElementById('scr-page').scrollTop=0;
+}
+window.go=go;
+
+var PAGES={
+  wander:['Wander','任思绪漫游'],
+  collect:['Collect','看上的就收下'],
+  emotion:['Emotion Tracker','情绪追踪'],
+  sleep:['Sleep Tracker','睡眠追踪'],
+  direction:['Direction','心定 事成 运自转']
+};
+function setPageMeta(name){
+  document.getElementById('pgEn').textContent=PAGES[name][0];
+  document.getElementById('pgCn').textContent=PAGES[name][1];
+  document.getElementById('pgDate').textContent=archDay(today());
+  ['wander','collect','emotion','sleep','direction'].forEach(function(k){
+    var el=document.getElementById('v-'+k);el.style.display=(k===name)?'flex':'none'});
+}
+function renderAll(name){
+  if(name==='wander')renderRoam()
+  if(name==='collect')renderCollect();
+  if(name==='emotion')renderEmotion();
+  if(name==='sleep')renderSleep();
+  if(name==='direction')renderDirection();
+}
+
+/* ============ 开屏 ============ */
+function fillSplash(){
+  var d=new Date();var wd=['日','一','二','三','四','五','六'];
+  document.getElementById('spDate').textContent=d.getFullYear()+'.'+pad2(d.getMonth()+1)+'.'+pad2(d.getDate());
+  document.getElementById('spClock').textContent=nowHM();
+  document.getElementById('spWeek').textContent='星期'+wd[d.getDay()];
+}
+setInterval(fillSplash,30000);
+document.getElementById('planetBtn').addEventListener('click',function(){go('map')});
+
+/* ============ 目录 ============ */
+function renderMap(){
+  document.getElementById('mapDate').textContent=archDay(today());
+  var h='';var order=['wander','collect','emotion','sleep','direction'];
+  order.forEach(function(k){var p=PAGES[k];
+    h+='<div class="map-item" onclick="go(\'page-'+k+'\')">'+
+       '<span class="dot"><i></i></span>'+
+       '<span class="tx"><span class="en">'+p[0]+'</span><span class="cn">'+p[1]+'</span></span></div>'});
+  document.getElementById('mapList').innerHTML=h;
+  updateDayBar();
+}
+
+/* ============ 时间与进度条（目录页） ============ */
+function updateDayBar(){
+  var n=new Date();
+  var ck=document.getElementById('mapClock');
+  if(ck)ck.textContent=nowHM();
+  var passed=n.getHours()*60+n.getMinutes();
+  var bar=document.getElementById('tdBar');
+  if(bar)bar.style.width=(passed/1440*100).toFixed(2)+'%';
+  var el=document.getElementById('tdRemain');
+  if(el){var left=1440-passed;el.textContent='今天还剩 '+Math.floor(left/60)+' 小时 '+(left%60)+' 分';}
+}
+setInterval(updateDayBar,60000);
+
+/* ============ 今日一句（开屏页） ============ */
+function quotePool(){return (store.quotes&&store.quotes.length)?store.quotes:SEEDS}
+function renderQuote(){
+  var q=quotePool();
+  if(!q.length){document.getElementById('tdQuote').textContent='（还没有金句）';return}
+  if(store.qi<0||store.qi>=q.length)store.qi=Math.floor(Math.random()*q.length);
+  var it=q[store.qi];
+  document.getElementById('tdQuote').textContent=it.t;
+}
+function nextQuote(){var q=quotePool();if(!q.length)return;
+  store.qi=(store.qi+1+Math.random()*q.length|0)%q.length;renderQuote()}
+window.nextQuote=nextQuote;
+
+/* ============ Brain Dump ============ */
+function addDump(){
+  var i=document.getElementById('dumpInput');var t=i.value.trim();if(!t){toast('先写点什么');return}
+  store.dump.unshift({id:uid(),date:today(),text:t});i.value='';save();renderDump();toast('倒出来了，轻了一点')
+}
+function renderDump(){}
+var _askCb=null;
+function askConfirm(body,cb){document.getElementById("askBody").textContent=body;_askCb=cb;var m=document.getElementById("askMask");m.style.display="flex"}
+function askOk(){document.getElementById("askMask").style.display="none";if(_askCb)_askCb();_askCb=null}
+function askCancel(){document.getElementById("askMask").style.display="none";_askCb=null}
+window.askConfirm=askConfirm;window.askOk=askOk;window.askCancel=askCancel;
+function delDump(id){var d=store.dump.find(function(x){return x.id===id});askConfirm('丢弃「'+((d&&d.text)||'').slice(0,24)+'」？删除后将同步到云端。',function(){addTomb('dump',id);store.dump=store.dump.filter(function(x){return x.id!==id});save();renderRoam();toast('已丢弃')})}
+window.delDump=delDump;
+var pickingId=null;
+function pickDump(id){pickingId=id;document.getElementById('picker').classList.add('on')}
+window.pickDump=pickDump;
+function hidePicker(){document.getElementById('picker').classList.remove('on')}
+window.hidePicker=hidePicker;
+function pickTo(target){
+  var d=store.dump.find(function(x){return x.id===pickingId});if(!d){hidePicker();return}
+  var t=d.text;var date=d.date;
+  store.dump=store.dump.filter(function(x){return x.id!==pickingId});
+  if(target==='roam')store.roam.unshift({id:uid(),date:date,text:t});
+  if(target==='collect')store.collect.unshift({id:uid(),date:date,text:t,src:'',quote:false});
+  if(target==='five'){if(activeFive().length>=5){toast('五件事已满');store.dump.unshift(d);save();renderDump();hidePicker();return}store.five.push({t:t,why:'',year:new Date().getFullYear(),status:'active'})}
+  if(target==='avoid')store.avoid.unshift(t);
+  save();hidePicker();renderRoam();toast('已移存')
+}
+window.pickTo=pickTo;
+
+/* ============ Wander ============ */
+function addRoam(){
+  var i=document.getElementById('roamInput');var t=i.value.trim();if(!t){toast('先写点什么');return}
+  store.roam.unshift({id:uid(),date:today(),text:t});i.value='';save();renderRoam();toast('记下了')
+}
+function renderRoam(){
+  var el=document.getElementById('roamList');
+  var dumpMarked=(store.dump||[]).map(function(x){var o=Object.assign({},x);o._src='dump';return o});
+  var roamMarked=(store.roam||[]).map(function(x){var o=Object.assign({},x);o._src='roam';return o});
+  var merged=dumpMarked.concat(roamMarked).sort(function(x,y){return (y.date||'').localeCompare(x.date||'')}).slice(0,80);
+  function itemHtml(r){
+    if(r._src==='dump'){
+      return '<div class="row"><span class="no">·</span><div class="txt"><div class="nm">'+esc(r.text)+'</div>'+
+        '<div class="meta">倾倒 · '+archDay(r.date)+' · <button class="act" onclick="editItem(\''+r.id+'\',\'dump\')">编辑</button> · '+
+        '<button class="act" onclick="pickDump(\''+r.id+'\')">移存</button> · '+
+        '<button class="act" onclick="delDump(\''+r.id+'\')">丢弃</button></div></div></div>';
+    }
+    return '<div class="row"><span class="no">·</span><div class="txt"><div class="nm">'+esc(r.text)+'</div>'+
+      '<div class="meta">'+archDay(r.date)+' · <button class="act" onclick="editItem(\''+r.id+'\',\'roam\')">编辑</button> · '+
+      '<button class="act" onclick="delRoam(\''+r.id+'\')">删除</button></div></div></div>';
+  }
+  var h=groupedHtml(merged,'roam',itemHtml,{subGroup:'week'});
+  el.innerHTML=h||'<div class="row" style="border-bottom:0"><span class="no">·</span><div class="txt"><div class="nm" style="color:var(--faint);font-size:13px">还没有漫游。随便写点什么，想到哪写到哪。</div></div></div>';
+}
+function delRoam(id){var r=store.roam.find(function(x){return x.id===id});askConfirm('删除「'+((r&&r.text)||'').slice(0,24)+'」？删除后将同步到云端。',function(){addTomb('roam',id);store.roam=store.roam.filter(function(x){return x.id!==id});save();renderRoam()})}
+window.delRoam=delRoam;
+
+/* ============ Collect ============ */
+function addCollect(){
+  var i=document.getElementById('collectInput');var t=i.value.trim();if(!t){toast('先输入内容');return}
+  store.collect.unshift({id:uid(),date:today(),text:t,src:'',quote:false});i.value='';save();renderCollect();toast('收下了')
+}
+function renderCollect(){
+  var el=document.getElementById('collectList');
+  function itemHtml(c){
+    return '<div class="row"><span class="no">·</span><div class="txt"><div class="nm">'+esc(c.text)+'</div>'+
+      '<div class="meta">'+archDay(c.date)+' · <button class="act" onclick="editItem(\''+c.id+'\',\'collect\')">编辑</button> · '+
+      '<button class="act" onclick="delCollect(\''+c.id+'\')">删除</button></div></div>'+
+      '<button class="act" style="font-size:17px;text-decoration:none;line-height:1.2;color:'+(c.quote?'#b08968':'#d5d2ca')+'" onclick="toggleQuote(\''+c.id+'\')">'+(c.quote?'★':'☆')+'</button></div>';
+  }
+  var h=groupedHtml(store.collect,'collect',itemHtml,{subGroup:'week'});
+  el.innerHTML=h||'<div class="row" style="border-bottom:0"><span class="no">·</span><div class="txt"><div class="nm" style="color:var(--faint);font-size:13px">看到喜欢的话、有用的方法，收在这里。</div></div></div>';
+}
+function toggleQuote(id){var c=store.collect.find(function(x){return x.id===id});if(!c)return;
+  c.quote=!c.quote;
+  if(c.quote){store.quotes=store.quotes.filter(function(q){return q.t!==c.text});store.quotes.push({t:c.text,src:c.src||''})}
+  else{store.quotes=store.quotes.filter(function(q){return q.t!==c.text})}
+  save();renderCollect();toast(c.quote?'已进今日一句':'移出金句池')
+}
+window.toggleQuote=toggleQuote;
+function delCollect(id){var c=store.collect.find(function(x){return x.id===id});askConfirm('删除这条收集？'+((c&&c.quote)?'关联的金句也会一起删除。':'删除后将同步到云端。'),function(){if(c&&c.quote)addTomb('quote',c.text);addTomb('collect',id);if(c&&c.quote)store.quotes=store.quotes.filter(function(q){return q.t!==c.text});store.collect=store.collect.filter(function(x){return x.id!==id});save();renderCollect()})}
+window.delCollect=delCollect;
+
+/* ============ 编辑（dump/roam/collect 共用） ============ */
+var editingId=null,editingType=null;
+function editItem(id,type){
+  if(!store[type])return;
+  var item=store[type].find(function(x){return x.id===id});
+  if(!item)return;
+  editingId=id;editingType=type;window._editKind='std';
+  var row=document.getElementById('editStepsRow');
+  if(row)row.style.display='none';
+  var ta=document.getElementById('editTextarea');
+  ta.value=item.text||'';
+  /* 同步 textarea 高度到内容 */
+  ta.style.height='auto';
+  ta.style.height=Math.max(ta.scrollHeight,180)+'px';
+  /* 显示日期作为辅助信息 */
+  var dateEl=document.getElementById('editDate');
+  if(dateEl)dateEl.textContent=archDay(item.date);
+  document.getElementById('editPanel').style.display='flex';
+  /* 延迟聚焦并把光标移到末尾 */
+  setTimeout(function(){
+    ta.focus();
+    ta.setSelectionRange(ta.value.length,ta.value.length);
+  },80);
+}
+function hideEdit(){
+  document.getElementById('editPanel').style.display='none';
+  editingId=null;editingType=null;window._editKind=null;_avoidEditIdx=-1;
+  var ttl=document.getElementById('editPanelTitle');if(ttl)ttl.textContent='编辑';
+}
+function saveEdit(){
+  if(window._editKind==='five'){saveFiveEdit();return}
+  if(window._editKind==='avoid'){saveAvoidEdit();return}
+  if(window._editKind==='avoid-add'){saveAvoidAdd();return}
+  if(!editingId||!editingType)return;
+  var ta=document.getElementById('editTextarea');
+  var t=ta.value;
+  /* 编辑时允许空内容 = 删除 */
+  if(!t.trim()){
+    if(!confirm('内容为空，确认删除这条？'))return;
+    store[editingType]=store[editingType].filter(function(x){return x.id!==editingId});
+  }else{
+    var item=store[editingType].find(function(x){return x.id===editingId});
+    if(!item){hideEdit();return}
+    /* 收集的 ★ 标记：如果文本变了，从金句池清理旧文本 */
+    if(editingType==='collect' && item.quote && item.text!==t){
+      store.quotes=store.quotes.filter(function(q){return q.t!==item.text});
+      item.quote=false;
+    }
+    item.text=t;
+  }
+  save();
+  if(editingType==='dump')renderDump();
+  if(editingType==='roam')renderRoam();
+  if(editingType==='collect')renderCollect();
+  hideEdit();
+  toast('已保存');
+}
+window.editItem=editItem;window.hideEdit=hideEdit;window.saveEdit=saveEdit;
+
+/* ============ Direction · 加法与减法 ============ */
+var SEED_AVOIDS=[
+  '不在非工作时间秒回工作消息',
+  '不在还没想清楚之前，向别人寻求帮助',
+  '不在无聊或没有明确需求时刷抖音、小红书、微信等社媒',
+  '不反复揣测别人没有说出口的话',
+  '不以自己的标准，去过度评价或揣测别人的行为',
+  '不因为一次失败否定自己',
+  '不为未发生的事过度焦虑，遇到挫折不自怨自艾',
+  '不把休息排在所有事情之后'
+];
+/* avoid 条目结构：{t, seed}——seed=true 为外部灵感种子（导出时不带），她手动添加的 seed=false */
+function ensureAvoidMigrate(){
+  var changed=false;
+  store.avoid=(store.avoid||[]).map(function(a){
+    if(typeof a==='string'){
+      changed=true;
+      return {t:a,seed:SEED_AVOIDS.indexOf(a)>-1};
+    }
+    if(a&&typeof a==='object'&&typeof a.t==='string')return a;
+    changed=true;return {t:String(a),seed:false};
+  });
+  if(changed)save();
+}
+function ensureFiveMigrate(){
+  var changed=false;
+  store.five.forEach(function(f){
+    if(!f.status){f.status='active';changed=true}
+    if(!f.id){f.id=uid();changed=true}
+  });
+  if(changed)save();
+}
+function ensureSubSeeds(){
+  if(!store.subInitiated&&(!store.avoid||!store.avoid.length)){
+    store.avoid=SEED_AVOIDS.filter(function(t){return !isTomb('avoid',t)}).map(function(t){return {t:t,seed:true}});
+    store.subInitiated=true;save();
+  }
+}
+function activeFive(){return store.five.filter(function(f){return !f.status||f.status==='active'})}
+function ensureFiveYears(){
+  var sel=document.getElementById('fiveYear');if(!sel)return;
+  var years={};
+  store.five.forEach(function(f){if(f.year)years[f.year]=true});
+  years[new Date().getFullYear()]=true;
+  var ys=Object.keys(years).sort().reverse();
+  var cur=store.fiveYearSel||String(new Date().getFullYear());
+  sel.innerHTML=ys.map(function(y){return '<option value="'+y+'"'+(y===cur?' selected':'')+'>'+y+' 年</option>'}).join('');
+}
+function setFiveYear(y){store.fiveYearSel=y;save();renderDirection()}
+window.setFiveYear=setFiveYear;
+function curFiveYear(){return store.fiveYearSel||String(new Date().getFullYear())}
+function addFive(){toast('目标在聊天里讨论后由帮手导入')}
+function showFullPicker(){
+  var list=document.getElementById('fpList');if(list){
+    var act=activeFive();
+    list.innerHTML=act.map(function(f){
+      var idx=store.five.indexOf(f);
+      return '<button class="pi" onclick="fpSwap('+idx+')">放下「'+esc(f.t)+'」，加上新的</button>'}).join('');
+  }
+  document.getElementById('fullPicker').classList.add('on');
+}
+function fpSwap(idx){
+  document.getElementById('fullPicker').classList.remove('on');
+  var t=window._pendingFive||'';window._pendingFive='';
+  var f=store.five[idx];
+  if(confirm('放下「'+f.t+'」？\n\n顺手写进减法人生？（一条被放弃的目标 = 一条不做经验）')){
+    store.avoid.unshift({t:'不推进：'+f.t,seed:false});
+  }
+  f.status='dropped';f.doneDate=today();
+  store.five.push({t:t,why:'',year:curFiveYear(),status:'active'});
+  save();renderDirection();toast('替换完成');
+}
+function fpChoice(c){
+  document.getElementById('fullPicker').classList.remove('on');
+  var t=window._pendingFive||'';window._pendingFive='';
+  if(c==='sub'){store.avoid.unshift({t:'不开始：'+t,seed:false});save();renderDirection();toast('写进减法人生——它是个好目标，但不是现在')}
+}
+function hideFullPicker(){document.getElementById('fullPicker').classList.remove('on');window._pendingFive=''}
+window.fpChoice=fpChoice;window.hideFullPicker=hideFullPicker;window.fpSwap=fpSwap;
+function doneFive(idx){store.five[idx].status='done';store.five[idx].doneDate=today();save();renderDirection();toast('完成了一件事，了不起')}
+function dropFive(idx){
+  var f=store.five[idx];
+  if(confirm('放下「'+f.t+'」？\n\n顺手写进减法人生？（一条被放弃的目标 = 一条不做经验）')){
+    store.avoid.unshift({t:'不推进：'+f.t,seed:false});
+  }
+  f.status='dropped';f.doneDate=today();
+  save();renderDirection();toast('放下了，轻了一点');
+}
+window.doneFive=doneFive;window.dropFive=dropFive;
+function toggle5Sec(sec){
+  store.fold5=store.fold5||{};
+  store.fold5[sec]=!store.fold5[sec];save();renderDirection();
+}
+window.toggle5Sec=toggle5Sec;
+function renderFive(){
+  var el=document.getElementById('fiveList');var h='';
+  var y=curFiveYear();
+  var act=activeFive().filter(function(f){return String(f.year)===y});
+  act.forEach(function(f){
+    var idx=store.five.indexOf(f);
+    var nm=(f.name?f.name+'：':'')+(f.t||'');
+    h+='<div class="row"><span class="no">'+String(act.indexOf(f)+1).padStart(2,'0')+'</span>'+
+       '<div class="txt"><div class="nm">'+esc(nm)+'</div>'+
+       '<div class="meta">'+(f.year?f.year+' 年圈下':'')+(f.steps&&f.steps.length?' · <span style="color:#3b5b7e">已启用打卡</span>':'')+
+       ' · <button class="act" onclick="editFive('+idx+')">编辑</button>'+
+       ' · <button class="act" onclick="doneFive('+idx+')">完成</button>'+
+       ' · <button class="act" onclick="dropFive('+idx+')">放下</button></div></div></div>'});
+  el.innerHTML=h||'<div class="row" style="border-bottom:0"><span class="no">·</span><div class="txt"><div class="nm" style="color:var(--faint);font-size:13px">'+y+' 年还没有目标。</div></div></div>';
+  /* 归档折叠区（已完成 / 放下的，同一年份视角） */
+  var arch=document.getElementById('fiveArch');var ah='';
+  var done=store.five.filter(function(f){return f.status==='done'&&String(f.year)===y});
+  var dropped=store.five.filter(function(f){return f.status==='dropped'&&String(f.year)===y});
+  store.fold5=store.fold5||{};
+  function archRows(list,word){
+    return list.map(function(f){
+      return '<div class="row" style="padding:6px 0 6px 14px"><span class="no">·</span><div class="txt"><div class="nm done-txt">'+esc(f.t)+'</div><div class="meta">'+(f.doneDate||'')+' '+word+'</div></div></div>'}).join('');
+  }
+  if(done.length){
+    ah+='<button class="grp-sub" onclick="toggle5Sec(\'done\')"><span class="tri">'+(store.fold5.done?'▾':'▸')+'</span><span>已完成</span><span class="cnt">'+done.length+'</span></button>';
+    if(store.fold5.done)ah+=archRows(done,'完成');
+  }
+  if(dropped.length){
+    ah+='<button class="grp-sub" onclick="toggle5Sec(\'dropped\')"><span class="tri">'+(store.fold5.dropped?'▾':'▸')+'</span><span>放下的</span><span class="cnt">'+dropped.length+'</span></button>';
+    if(store.fold5.dropped)ah+=archRows(dropped,'放下');
+  }
+  arch.innerHTML=ah;
+}
+function addAvoidPrompt(){openAvoidPanel('avoid-add');}
+window.addAvoidPrompt=addAvoidPrompt;
+var _avoidEditIdx=-1;
+function openAvoidPanel(mode,idx){
+  window._editKind=mode;_avoidEditIdx=(idx==null?-1:idx);
+  var ta=document.getElementById('editTextarea');
+  var de=document.getElementById('editDate');
+  var ttl=document.getElementById('editPanelTitle');
+  var row=document.getElementById('editStepsRow');
+  if(row)row.style.display='none';
+  if(mode==='avoid'){
+    var a=store.avoid[idx];
+    ta.value=(a&&typeof a==='object')?(a.t||''):((typeof a==='string')?a:'');
+    if(de)de.textContent='减法人生 · 编辑';
+    if(ttl)ttl.textContent='减法人生';
+  }else{
+    ta.value='';
+    if(de)de.textContent='减法人生 · 写一件现在不该管的事';
+    if(ttl)ttl.textContent='减法人生';
+  }
+  document.getElementById('editPanel').style.display='flex';
+  setTimeout(function(){ta.focus();},80);
+}
+function editAvoid(idx){openAvoidPanel('avoid',idx);}
+window.editAvoid=editAvoid;
+function saveAvoidEdit(){
+  var ta=document.getElementById('editTextarea');var t=ta.value.trim();
+  if(!t){
+    if(!confirm('内容为空，确认删除这条？'))return;
+    store.avoid.splice(_avoidEditIdx,1);
+  }else{
+    var item=store.avoid[_avoidEditIdx];
+    if(typeof item==='string'){store.avoid[_avoidEditIdx]={t:t,seed:false}}
+    else if(item){item.t=t}
+    else{store.avoid[_avoidEditIdx]={t:t,seed:false}}
+  }
+  save();renderDirection();hideEdit();toast('已保存');
+}
+function saveAvoidAdd(){
+  var ta=document.getElementById('editTextarea');var t=ta.value.trim();
+  if(!t){toast('没有内容');hideEdit();return}
+  store.avoid.unshift({t:t,seed:false});save();renderDirection();hideEdit();toast('放下了');
+}
+function delAvoid(idx){var a=store.avoid[idx];var t=(a&&a.t)?a.t:a;askConfirm('删除「'+t+'」？删除后将同步到云端。',function(){addTomb('avoid',t);store.avoid.splice(idx,1);save();renderDirection()})}
+window.delAvoid=delAvoid;
+/* 五件事编辑（复用编辑面板，_editKind 分流） */
+var _fiveEditIdx=-1;
+function editFive(idx){
+  _fiveEditIdx=idx;window._editKind='five';
+  var f=store.five[idx];
+  var ta=document.getElementById('editTextarea');
+  ta.value=f.t;
+  var de=document.getElementById('editDate');
+  if(de)de.textContent=(f.year||'')+' 年目标';
+  var ttl=document.getElementById('editPanelTitle');if(ttl)ttl.textContent='编辑';
+  var row=document.getElementById('editStepsRow');
+  if(row)row.style.display='flex';
+  var cb=document.getElementById('editFiveSteps');
+  if(cb)cb.checked=!!(f.steps&&f.steps.length);
+  document.getElementById('editPanel').style.display='flex';
+  setTimeout(function(){ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},80);
+}
+function saveFiveEdit(){
+  var ta=document.getElementById('editTextarea');var t=ta.value.trim();
+  if(!t){toast('内容不能为空');return}
+  store.five[_fiveEditIdx].t=t;
+  var cb=document.getElementById('editFiveSteps');
+  if(cb&&cb.checked){store.five[_fiveEditIdx].steps=['read1','words','parse','read2']}
+  else{delete store.five[_fiveEditIdx].steps}
+  save();renderDirection();
+  document.getElementById('editPanel').style.display='none';
+  window._editKind=null;_fiveEditIdx=-1;
+  toast('已保存');
+}
+window.editFive=editFive;
+function renderDirection(){
+  ensureFiveMigrate();ensureSubSeeds();ensureAvoidMigrate();ensureFiveYears();applyFoldD();
+  var y=curFiveYear();
+  var actY=activeFive().filter(function(f){return String(f.year)===y}).length;
+  document.getElementById('fiveNote').textContent='进行中 '+actY+' / 5（'+y+'）';
+  renderFive();renderChecks();
+  var al=document.getElementById('avoidList');var h='';
+  store.avoid.forEach(function(a,idx){
+    if(typeof a==='string')a={t:a,seed:SEED_AVOIDS.indexOf(a)>-1};
+    h+='<div class="row"><span class="no">·</span><div class="txt"><div class="nm">'+esc(a.t)+'</div></div>'+
+       '<button class="act" onclick="editAvoid('+idx+')">编辑</button>'+
+       '<button class="btn-del" onclick="delAvoid('+idx+')">×</button></div>'});
+  al.innerHTML=h||'<div class="row" style="border-bottom:0"><span class="no">·</span><div class="txt"><div class="nm" style="color:var(--faint);font-size:13px">想到一件现在不该管的，丢进来。</div></div></div>';
+}
+/* ============ 五区折叠 ============ */
+function toggleD(sec){
+  store.foldD=store.foldD||{};
+  store.foldD[sec]=!store.foldD[sec];save();applyFoldD();
+}
+function applyFoldD(){
+  store.foldD=store.foldD||{};
+  [['anti',true],['vision',true],['goals',false],['check',false],['sub',false]].forEach(function(p){
+    var sec=p[0],def=p[1];
+    var collapsed=(sec in store.foldD)?store.foldD[sec]:def;
+    var b=document.getElementById('dBody-'+sec),t=document.getElementById('dTri-'+sec);
+    if(b)b.style.display=collapsed?'none':'';
+    if(t)t.textContent=collapsed?'▸':'▾';
+  });
+}
+window.toggleD=toggleD;
+/* ============ 今日打卡 ============ */
+var STEP_ORDER=['read1','words','parse','read2','read3'];
+var STEP_LABELS={read1:'第 1 遍原文阅读',words:'背新单词',parse:'阅读解析',read2:'第 2 遍原文阅读',read3:'第 3 遍原文阅读'};
+var FALLBACK_LABEL='只背了单词（兜底）';
+function tierOf(arr){
+  arr=arr||[];
+  if(arr.indexOf('fallback')>-1)return 'fallback';
+  if(arr.indexOf('read3')>-1)return 'full';
+  var n=arr.filter(function(x){return x!=='fallback'&&x!=='read3'}).length;
+  return n>=4?'full':(n>0?'half':'none');
+}
+function tierLabel(t){return {full:'完成档',half:'半档',fallback:'兜底',none:'没做'}[t]||'没做'}
+function todayChecks(){
+  store.checks=store.checks||{};
+  var d=today();store.checks[d]=store.checks[d]||{};
+  return store.checks[d];
+}
+function toggleCheckAt(ds,fid,key){
+  store.checks=store.checks||{};
+  store.checks[ds]=store.checks[ds]||{};
+  var tc=store.checks[ds];
+  var arr=(tc[fid]||[]).slice();
+  if(key==='fallback'){
+    arr=arr.indexOf('fallback')>-1?[]:['fallback'];
+  }else{
+    arr=arr.filter(function(x){return x!=='fallback'});
+    arr=arr.indexOf(key)>-1?arr.filter(function(x){return x!==key}):arr.concat([key]);
+  }
+  if(arr.length)tc[fid]=arr;else delete tc[fid];
+  save();renderChecks();
+}
+function toggleCheck(fid,key){toggleCheckAt(today(),fid,key)}
+window.toggleCheck=toggleCheck;
+window.toggleCheckAt=toggleCheckAt;
+function monthChecked(){
+  var m=today().slice(0,7);var n=0;
+  Object.keys(store.checks||{}).forEach(function(d){
+    if(d.slice(0,7)===m&&Object.keys(store.checks[d]).length)n++;
+  });
+  return n;
+}
+function renderChecks(){
+  var wrap=document.getElementById('checkList');if(!wrap)return;
+  wrap.style.display=(_dirEditDay==='__off__'||(_dirEditDay&&_dirEditDay!==today()))?'none':'block';
+  var meta=document.getElementById('checkMeta');
+  if(meta){var m2=today().slice(0,7);var nn=0;var ff=0;var rank={none:0,fallback:1,half:2,full:3};Object.keys(store.checks||{}).forEach(function(d){if(d.slice(0,7)===m2&&Object.keys(store.checks[d]).length){nn++;var best='none';Object.keys(store.checks[d]).forEach(function(fid){var t=tierOf(store.checks[d][fid]||[]);if(rank[t]>rank[best])best=t});if(best==='full')ff++}});meta.textContent='本月已打 '+nn+' 天 · 完成率 '+(nn?Math.round(ff/nn*100):0)+'%'}
+  var targets=activeFive().filter(function(f){return f.steps&&f.steps.length});
+  var tc=todayChecks();
+  var h='';
+  targets.forEach(function(f){
+    var arr=tc[f.id]||[];
+    var hasFb=arr.indexOf('fallback')>-1;
+    var t=tierOf(arr);
+    var cnm=f.name||'';
+    var cdesc=f.t||f.name||'';
+    h+='<div class="chk-card">'+
+       (cnm&&cnm!==cdesc?'<div class="chk-kicker">'+esc(cnm)+'</div>':'')+
+       '<div class="chk-t">'+esc(cdesc)+'</div>'+
+       '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between">'+
+       '<span style="font-size:11px;color:var(--faint)">'+archDay(today())+'</span>'+
+       '<span style="font-size:11.5px;color:#3b5b7e">'+(function(){var PR={full:'太棒啦！今天顺利通关',half:'行动一小步，也是进步',fallback:'适当休息也不算掉队哦',none:'今天还没开始打卡哦'};return PR[t]})()+'</span></div>';
+    STEP_ORDER.forEach(function(k){
+      var on=arr.indexOf(k)>-1;
+      h+='<label class="chk-row'+(hasFb?' lock':'')+'"><input type="checkbox" '+(on?'checked':'')+' '+(hasFb?'disabled':'')+' onchange="toggleCheck(\''+f.id+'\',\''+k+'\')"> '+STEP_LABELS[k]+'</label>';
+    });
+    h+='<label class="chk-row" style="border-top:1px dashed var(--line);margin-top:4px;padding-bottom:0"><input type="checkbox" '+(hasFb?'checked':'')+' onchange="toggleCheck(\''+f.id+'\',\'fallback\')"> '+FALLBACK_LABEL+'</label>';
+    h+='</div>';
+  });
+  if(!targets.length)h='<div class="row" style="border-bottom:0"><span class="no">·</span><div class="txt"><div class="nm" style="color:var(--faint);font-size:13px">在「编辑」里勾选「启用打卡步骤」后，这里会出现每日勾选。</div></div></div>';
+  wrap.innerHTML=h;
+  var g='';var colors={full:'#3b5b7e',half:'#85b7eb',fallback:'#ef9f27',none:'var(--line)'};
+  for(var i=6;i>=0;i--){
+    var d=new Date();d.setDate(d.getDate()-i);
+    var ds=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+    var tier='none';
+    Object.keys(store.checks[ds]||{}).forEach(function(fid){
+      var t2=tierOf(store.checks[ds][fid]);
+      if(t2==='full')tier='full';
+      else if(t2==='half'&&tier!=='full')tier='half';
+      else if(t2==='fallback'&&tier==='none')tier='fallback';
+    });
+    g+='<span class="d7" style="background:'+colors[tier]+'" title="'+ds+' '+tierLabel(tier)+'"></span>';
+  }
+  var lg=document.getElementById('last7');if(lg)lg.innerHTML=g;
+  renderDirCal();renderDirEdit();
+}
+var _dirEditDay=null;
+function dirTier(ds){
+  var tc=(store.checks||{})[ds]||{};var keys=Object.keys(tc);
+  if(!keys.length)return 'none';
+  var rank={none:0,fallback:1,half:2,full:3};var best='none';
+  keys.forEach(function(fid){var t=tierOf(tc[fid]);if(rank[t]>rank[best])best=t});
+  return best;
+}
+function renderDirCal(){
+  var wrap=document.getElementById('dirCal');if(!wrap)return;
+  var colors={full:'#3b5b7e',half:'#85b7eb',fallback:'#ef9f27'};
+  var h=monthGrid(today().slice(0,7),function(ds,d2){
+    var t=dirTier(ds);var c=colors[t];
+    var future=ds>today();
+    if(future)return '<span class="cal-cell" style="color:var(--faint)"><b>'+d2+'</b></span>';
+    return '<span class="cal-cell'+(ds===today()?' cal-today':'')+'" style="cursor:pointer" onclick="showDirEdit(\''+ds+'\')"><b>'+d2+'</b>'+(t!=='none'?'<span class="cal-dots"><i class="cal-dot" style="background:'+c+'"></i></span>':'<span class="cal-dots"><i class="cal-dot" style="background:#e5e2da"></i></span>')+'</span>';
+  });
+  wrap.innerHTML='<div class="sec" style="margin-bottom:10px"><div class="sec-title">本月打卡<span class="side">点日期展开 · 再点收起</span></div>'+h+'</div>';
+}
+function showDirEdit(ds){if(_dirEditDay===ds){_dirEditDay='__off__'}else{_dirEditDay=ds}renderChecks()}
+window.showDirEdit=showDirEdit;
+function renderDirEdit(){
+  var el=document.getElementById('dirEditCard');if(!el)return;
+  if(!_dirEditDay||_dirEditDay===today()||_dirEditDay==='__off__'){el.style.display='none';return}
+  var ds=_dirEditDay;var tc=(store.checks||{})[ds]||{};
+  var targets=activeFive().filter(function(f){return f.steps&&f.steps.length});
+  var PRAISE={full:'太棒啦！今天顺利通关',half:'行动一小步，也是进步',fallback:'适当休息也不算掉队哦',none:'今天还没开始打卡哦'};
+  var h='';
+  if(!targets.length){h='<div class="chk-card"><div style="font-size:12.5px;color:var(--faint);line-height:1.8">这天没有启用打卡步骤的目标。</div></div>';el.style.display='block';el.innerHTML=h;return}
+  targets.forEach(function(f){
+    var arr=tc[f.id]||[];var hasFb=arr.indexOf('fallback')>-1;
+    var t=tierOf(arr);
+    h+='<div class="chk-card" style="margin-bottom:10px">'+
+       '<div class="chk-kicker">'+esc(f.name||f.t||'（目标）')+'</div>'+
+       '<div class="chk-t">'+esc(f.t||f.name||'（目标）')+'</div>'+
+       '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between"><span style="font-size:11px;color:var(--faint)">'+esc(archDay(ds))+'</span><span style="font-size:11.5px;color:#3b5b7e">'+PRAISE[t]+'</span></div>';
+    STEP_ORDER.forEach(function(k){
+      var on=arr.indexOf(k)>-1;
+      h+='<label class="chk-row'+(hasFb?' lock':'')+'"><input type="checkbox" '+(on?'checked':'')+' '+(hasFb?'disabled':'')+' onchange="toggleCheckAt(\''+ds+'\',\''+f.id+'\',\''+k+'\')"> '+STEP_LABELS[k]+'</label>';
+    });
+    h+='<label class="chk-row" style="border-top:1px dashed var(--line);margin-top:4px;padding-bottom:0"><input type="checkbox" '+(hasFb?'checked':'')+' onchange="toggleCheckAt(\''+ds+'\',\''+f.id+'\',\'fallback\')"> '+FALLBACK_LABEL+'</label>';
+    h+='</div>';
+  });
+  el.style.display='block';el.innerHTML=h;
+}
+
+/* ============ 情绪追踪 Emotion Tracker ============ */
+var EMO_ZONES={
+  A:{axis:'高愉悦 × 高能量',words:'热情、兴奋、喜悦、专注',c:'#F2834F',bg:'#FEF0E5'},
+  B:{axis:'高愉悦 × 低能量',words:'平静、满足、放松、惬意',c:'#3D9E7E',bg:'#E5F4F0'},
+  C:{axis:'低愉悦 × 高能量',words:'焦虑、烦躁、愤怒、挫败',c:'#E8A13D',bg:'#FBF3E2'},
+  D:{axis:'低愉悦 × 低能量',words:'低落、无力、疲惫、绝望',c:'#7A8BA6',bg:'#EDF0F5'}
+};
+function mood(){store.mood=store.mood||{};store.mood.zones=store.mood.zones||{};store.mood.diary=store.mood.diary||{};store.mood.rev=store.mood.rev||{};store.mood.deep=store.mood.deep||[];return store.mood}
+function emoYm(){return store.eMonth||ymOf(today())}
+function emoShift(d){var p=emoYm().split('-');var dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1+d,1);store.eMonth=dt.getFullYear()+'-'+pad2(dt.getMonth()+1);_emoShowDay=null;_deepId=null;save();renderEmotion()}
+window.emoShift=emoShift;
+function setEmoTab(t){store.eTab=t;_emoShowDay=null;save();renderEmotion()}
+window.setEmoTab=setEmoTab;
+function toggleQuad(){store.quadOpen=(store.quadOpen===false);save();applyQuad()}
+window.toggleQuad=toggleQuad;
+function applyQuad(){var open=store.quadOpen!==false;var b=document.getElementById('quadBody');var t=document.getElementById('quadTri');if(b)b.style.display=open?'grid':'none';if(t)t.textContent=open?'收起 ▾':'展开 ▸'}
+function monthGrid(ym,cellFn){
+  var p=ym.split('-');var y=parseInt(p[0],10),m=parseInt(p[1],10);
+  var first=new Date(y,m-1,1);var ndays=new Date(y,m,0).getDate();
+  var wds=['日','一','二','三','四','五','六'];
+  var h='<div class="cal-grid">'+wds.map(function(w){return '<span class="cal-wd">'+w+'</span>'}).join('');
+  for(var i2=0;i2<first.getDay();i2++)h+='<span class="cal-cell cal-empty"></span>';
+  for(var d3=1;d3<=ndays;d3++){h+=cellFn(y+'-'+pad2(m)+'-'+pad2(d3),d3)}
+  return h+'</div>';
+}
+var _emoZones=null,_deepId=null,_emoPanelDay=null,_emoShowDay=null;
+function renderEmoCal(){
+  var mg=mood();
+  function cell(ds,d2){
+    var zs=(mg.zones[ds]||[]);
+    var dots=zs.map(function(z){return '<i class="cal-dot" style="background:'+EMO_ZONES[z].c+'"></i>'}).join('');
+    if(ds>today())return '<span class="cal-cell" style="color:var(--faint)"><b>'+d2+'</b></span>';
+    return '<span class="cal-cell'+(ds===today()?' cal-today':'')+'" onclick="showEmoDay(\''+ds+'\')"><b>'+d2+'</b><span class="cal-dots">'+dots+'</span></span>';
+  }
+  return monthGrid(emoYm(),cell);
+}
+function openEmoPanel(ds){
+  _emoPanelDay=ds;
+  _emoZones=(mood().zones[ds]||[]).slice();
+  var d=mood().diary[ds]||{};
+  document.getElementById('emoPanelTitle').textContent='三层日记 · '+archDay(ds);
+  document.getElementById('emoPanelBody').innerHTML=
+   '<div id="emoZoneRow" class="pillrow"></div>'+
+   '<div style="font-size:12px;color:var(--sub);margin:10px 0 4px">今天发生在我身上、最值得说的一件事是什么？</div>'+
+   '<textarea id="emoE1" rows="2" style="font-size:13px">'+esc(d.e1||'')+'</textarea>'+
+   '<div style="font-size:12px;color:var(--sub);margin:10px 0 4px">今天我的情绪点是什么？（用上帝视角，抽离地看它）</div>'+
+   '<textarea id="emoE2" rows="2" style="font-size:13px">'+esc(d.e2||'')+'</textarea>'+
+   '<div style="font-size:12px;color:var(--sub);margin:10px 0 4px">基于此，我做了什么决策和行动？（可选）</div>'+
+   '<textarea id="emoE3" rows="2" style="font-size:13px">'+esc(d.e3||'')+'</textarea>';
+  renderEmoPanelChips();
+  document.getElementById('emoPanel').style.display='flex';
+}
+window.openEmoPanel=openEmoPanel;
+function renderEmoPanelChips(){
+  var el=document.getElementById('emoZoneRow');if(!el)return;
+  el.innerHTML='<div class="mquad">'+Object.keys(EMO_ZONES).map(function(z){
+    var on=_emoZones.indexOf(z)>-1;var Z=EMO_ZONES[z];
+    return '<div class="mcard'+(on?' mcard-on':'')+'"'+(on?' style="background:'+Z.bg+';border-color:'+Z.c+';color:'+Z.c+'"':'')+' onclick="toggleEmoZone(\''+z+'\')"><b>'+z+' · '+Z.axis+'</b>'+Z.words+'</div>';
+  }).join('')+'</div>';
+}
+function toggleEmoZone(z){var i=_emoZones.indexOf(z);if(i>-1)_emoZones.splice(i,1);else _emoZones.push(z);renderEmoPanelChips()}
+window.toggleEmoZone=toggleEmoZone;
+function hideEmoPanel(){document.getElementById('emoPanel').style.display='none';_emoPanelDay=null}
+window.hideEmoPanel=hideEmoPanel;
+function saveEmoPanel(){
+  function g(id){var e=document.getElementById(id);return e?e.value.trim():''}
+  var e1=g('emoE1'),e2=g('emoE2'),e3=g('emoE3');
+  var mg=mood();
+  if(_emoZones.length)mg.zones[_emoPanelDay]=_emoZones.slice();else delete mg.zones[_emoPanelDay];
+  if(e1||e2||e3)mg.diary[_emoPanelDay]={e1:e1,e2:e2,e3:e3};else delete mg.diary[_emoPanelDay];
+  _emoShowDay=_emoPanelDay;
+  hideEmoPanel();save();renderEmotion();toast('已记录');
+}
+window.saveEmoPanel=saveEmoPanel;
+var _emoShowDay=today();
+function showEmoDay(ds){if(_emoShowDay===ds){_emoShowDay="__off__"}else{_emoShowDay=ds}renderEmotion()}
+window.showEmoDay=showEmoDay;
+function renderEmoShow(){
+  var el=document.getElementById('emoDayEditor');
+  if(!_emoShowDay||_emoShowDay==='__off__'){el.style.display='none';return}
+  var ds=_emoShowDay;var d=mood().diary[ds]||{};var zs=(mood().zones[ds]||[]);
+  var zc=zs.length?zs.map(function(z){return '<span class="chip" style="background:'+EMO_ZONES[z].bg+';border-color:'+EMO_ZONES[z].c+';color:'+EMO_ZONES[z].c+'">'+z+' · '+EMO_ZONES[z].axis+'</span>'}).join(''):'';
+  var QN=['今天发生在我身上、最值得说的一件事是什么？','今天我的情绪点是什么？（用上帝视角，抽离地看它）','基于此，我做了什么决策和行动？（可选）'];
+  var QA=[d.e1,d.e2,d.e3];
+  var filled=0;var filledIdx=[];
+  var body=QA.map(function(a,i){
+    if(!a)return '';
+    filled++;filledIdx.push(i);
+    return '<div class="dq" data-i="'+i+'"><div class="dq-head"><span class="dq-badge">'+(i+1)+'</span><span class="dq-q">'+QN[i]+'</span></div><div class="dq-a">'+esc(a)+'</div></div>';
+  }).join('');
+  if(filledIdx.length){var li=filledIdx[filledIdx.length-1];body=body.replace('data-i="'+li+'"','data-i="'+li+'" data-last="1"')}
+  if(!filled)body='<div style="font-size:12.5px;color:var(--faint);line-height:1.8;padding-bottom:8px">这天还没写。点「写一条」记录。</div>';
+  el.style.display='block';
+  el.innerHTML='<div class="sec" style="border-color:var(--brown);padding-bottom:14px">'+
+   '<div class="sec-title">'+esc(archDay(ds))+'<span class="side">'+(filled?filled+' / 3':'未写')+'</span></div>'+
+   (zc?'<div class="pillrow" style="margin-top:2px">'+zc+'</div>':'')+
+   body+
+   '<div class="btn-row" style="justify-content:flex-end"><button class="pill" style="background:#f1efe9;color:var(--ink);font-size:12.5px;padding:6px 16px" onclick="openEmoPanel(\''+ds+'\')">'+(filled?'编辑':'写一条')+'</button></div></div>';
+}
+
+function deepEditorHtml(){
+  var it=null;if(_deepId!=='new'){it=(mood().deep||[]).find(function(x){return x.id===_deepId})||null}
+  var d=(it&&it.date)||today();
+  function f(k,label,ph,val){return '<div style="font-size:12px;color:var(--sub);margin:8px 0 4px">'+label+'</div><textarea id="deep_'+k+'" rows="2" placeholder="'+ph+'">'+esc(val||'')+'</textarea>'}
+  return '<div class="sec" style="border-color:var(--brown)">'+
+   '<div class="sec-title">五步分析<span class="side">按原版五步 · 偶发才记</span></div>'+
+   '<input type="date" id="deepDate" value="'+d+'" style="font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;width:100%;color:var(--ink)">'+
+   f('s1','① 情景','发生了什么',it&&it.s1)+
+   f('s2','② 自动思维','脑海里出现的念头',it&&it.s2)+
+   f('s3','③ 我的情绪','焦虑、自责、沮丧和无力…',it&&it.s3)+
+   f('s4','④ 反应分析','换个角度还能怎么看？还有其他可能性吗？',it&&it.s4)+
+   f('s5','⑤ 结果与行动','做完分析后的情绪如何？接下来可以做什么？',it&&it.s5)+
+   '<div class="btn-row"><button class="act" onclick="cancelDeep()">取消</button><button class="pill" onclick="saveDeep()">保存</button>'+(it?'<button class="act" style="color:#b07c7c" onclick="delDeep(\''+it.id+'\')">删除</button>':'')+'</div></div>';
+}
+function renderEmoDeep(){
+  var list=(mood().deep||[]).slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'')});
+  var h='<div class="btn-row" style="justify-content:flex-start;margin:0 2px 10px"><button class="pill" style="font-size:13px;padding:8px 18px" onclick="editDeep(\'new\')">＋ 记一次分析</button></div>';
+  if(_deepId)h+=deepEditorHtml();
+  if(!list.length&&!_deepId)h+='<div class="sec"><div class="row" style="border-bottom:0"><span class="no">·</span><div class="txt"><div class="nm" style="color:var(--faint);font-size:13px">偶发的深度分析放这里：情绪反复来、或一件事翻不过去的时候记一次。</div></div></div></div>';
+  list.forEach(function(it){
+    if(it.id===_deepId)return;
+    h+='<div class="sec"><div class="sec-title" style="cursor:pointer" onclick="editDeep(\''+it.id+'\')">'+esc(archDay(it.date))+'<span class="side">'+esc((it.s1||'').slice(0,14))+((it.s1||'').length>14?'…':'')+'</span></div>'+
+       '<div style="font-size:12.5px;line-height:1.8;color:var(--sub);padding-bottom:8px;word-break:break-word">'+
+       '<b style="color:var(--ink)">情景</b> '+esc(it.s1||'')+'<br>'+
+       '<b style="color:var(--ink)">自动思维</b> '+esc(it.s2||'')+'<br>'+
+       '<b style="color:var(--ink)">我的情绪</b> '+esc(it.s3||'')+'<br>'+
+       '<b style="color:var(--ink)">反应分析</b> '+esc(it.s4||'')+'<br>'+
+       '<b style="color:var(--ink)">结果与行动</b> '+esc(it.s5||'')+'</div></div>';
+  });
+  document.getElementById('emoDeep').innerHTML=h;
+}
+function editDeep(id){_deepId=id;renderEmotion()}
+function cancelDeep(){_deepId=null;renderEmotion()}
+window.cancelDeep=cancelDeep;
+window.editDeep=editDeep;
+function saveDeep(){
+  function g(k){var e=document.getElementById('deep_'+k);return e?e.value.trim():''}
+  var item={s1:g('s1'),s2:g('s2'),s3:g('s3'),s4:g('s4'),s5:g('s5')};
+  var dtEl=document.getElementById('deepDate');var dt=dtEl?dtEl.value:'';
+  if(!dt)dt=today();
+  if(!item.s1&&!item.s2){toast('至少写情景或念头');return}
+  var mg=mood();
+  if(_deepId==='new'){item.id=uid();item.date=dt;mg.deep.push(item)}
+  else{var it=mg.deep.find(function(x){return x.id===_deepId});if(!it)return;it.s1=item.s1;it.s2=item.s2;it.s3=item.s3;it.s4=item.s4;it.s5=item.s5;it.date=dt}
+  _deepId=null;save();renderEmotion();toast('已保存');
+}
+window.saveDeep=saveDeep;
+function delDeep(id){if(!confirm('删除这条分析？'))return;var mg=mood();mg.deep=mg.deep.filter(function(x){return x.id!==id});_deepId=null;save();renderEmotion()}
+window.delDeep=delDeep;
+function renderEmotion(){
+  if(_emoShowDay===undefined)_emoShowDay=today();
+  store.eTab=store.eTab||'track';
+  try{applyQuad()}catch(e){}
+  var ym=emoYm();
+  document.getElementById('emoMonthLabel').textContent=ym.split('-')[0]+'年'+parseInt(ym.split('-')[1],10)+'月';
+  var tabs=[['track','追踪'],['deep','分析']];
+  document.getElementById('emoTabs').innerHTML=tabs.map(function(t){
+    return '<span class="subtab'+(store.eTab===t[0]?' on':'')+'" onclick="setEmoTab(\''+t[0]+'\')">'+t[1]+'</span>'}).join('');
+  document.getElementById('emoTrack').style.display=store.eTab==='track'?'block':'none';
+    document.getElementById('emoDeep').style.display=store.eTab==='deep'?'block':'none';
+  if(store.eTab==='track'){
+    document.getElementById('emoCalWrap').innerHTML=renderEmoCal();
+    if(_emoShowDay)renderEmoShow();else document.getElementById('emoDayEditor').style.display='none';
+  }
+  else{renderEmoDeep()}
+}
+
+/* ============ 睡眠追踪 Sleep Tracker ============ */
+var SLP_ENERGY={bad:{t:'很差',c:'#A9A29A',bg:'#F1EFE8'},mid:{t:'中等',c:'#6B8F6B',bg:'#EAF3DE'},good:{t:'很好',c:'#4A7BA7',bg:'#E6F1FB'}};
+function slp(){
+  store.sleep=store.sleep||{};
+  store.sleep.days=store.sleep.days||{};
+  store.sleep.tags=store.sleep.tags||{};
+  store.sleep.tags.behavior=store.sleep.tags.behavior||['看书','泡脚','拉伸','学习','冥想','听播客','无屏幕30分钟'];
+  store.sleep.tags.factors=store.sleep.tags.factors||['晚饭太晚','午觉太久','前一晚睡太多','咖啡/茶','睡前刷手机','白天压力大','运动太晚','房间太热/冷','经期前'];
+  store.sleep.tags.body=store.sleep.tags.body||['肩颈紧','头沉','眼皮肿','腰酸'];
+  /* v7h：标签池收敛回预设词——v7f 时期沉淀的自定义词从池中清掉（记录数据在 days 里不丢） */
+  var POOL={behavior:['看书','泡脚','拉伸','学习','冥想','听播客','无屏幕30分钟'],factors:['晚饭太晚','午觉太久','前一晚睡太多','咖啡/茶','睡前刷手机','白天压力大','运动太晚','房间太热/冷','经期前'],body:['肩颈紧','头沉','眼皮肿','腰酸']};
+  Object.keys(POOL).forEach(function(k){
+    var cur=(store.sleep.tags[k]||[]).slice();
+    POOL[k].forEach(function(w){if(cur.indexOf(w)<0)cur.push(w)});
+    store.sleep.tags[k]=cur.filter(function(t){return POOL[k].indexOf(t)>-1});
+  });
+  Object.keys(store.sleep.days).forEach(function(d){
+    var v=store.sleep.days[d];
+    if(v&&v.factors)v.factors=v.factors.map(function(t){return (t==='经期？'||t==='经期')?'经期前':t});
+    if(v&&v.body)v.body=v.body.map(function(t){return t==='眼睛干'?'眼皮肿':t});
+    if(v&&v.factors){v.factors=v.factors.map(function(t){return t==='天气？'?'天气':(t==='睡前喝太多水？'?'睡前喝水多':t)});v.factors=v.factors.filter(function(t,i,a){return a.indexOf(t)===i})}
+    if(v&&v.body){v.body=v.body.filter(function(t,i,a){return a.indexOf(t)===i})}
+  });
+  return store.sleep;
+}
+function slpYm(){return store.sMonth||ymOf(today())}
+function slpShift(d){var p=slpYm().split('-');var dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1+d,1);store.sMonth=dt.getFullYear()+'-'+pad2(dt.getMonth()+1);_slpDay=null;_slpAddKind=null;save();renderSleep()}
+window.slpShift=slpShift;
+function setSlpTab(t){store.sTab=t;_slpDay=null;_slpAddKind=null;save();renderSleep()}
+window.setSlpTab=setSlpTab;
+var _slpDay=undefined,_slpDraft=null,_slpAddKind=null,_cityAdd=false;
+function calcDur(bed,rise){if(!bed||!rise)return 0;var b=bed.split(':'),r=rise.split(':');var m=(parseInt(r[0],10)*60+parseInt(r[1],10))-(parseInt(b[0],10)*60+parseInt(b[1],10));if(m<=0)m+=1440;return m}
+function durTxt(m){if(!m)return '--';return Math.floor(m/60)+' 时 '+(m%60)+' 分'}
+function openSlpDay(ds){
+  if(ds===_slpDay){_slpDay='__off__';_slpDraft=null;_cityAdd=false;renderSlpEditor();return}
+  _slpDay=ds;_slpAddKind=null;
+  var v=slp().days[ds];
+  _slpDraft=JSON.parse(JSON.stringify(v||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',behavior:[],factors:[],body:[],note:'',city:'gz'}));
+  renderSlpEditor();
+}
+window.openSlpDay=openSlpDay;
+function slpSyncTimes(){
+  var b=document.getElementById('slpBed'),r=document.getElementById('slpRise'),n=document.getElementById('slpNote');
+  if(b)_slpDraft.bed=b.value;if(r)_slpDraft.rise=r.value;if(n)_slpDraft.note=n.value;
+  _slpDraft.durM=calcDur(_slpDraft.bed,_slpDraft.rise);
+  var du=document.getElementById('slpDur');if(du)du.textContent=durTxt(_slpDraft.durM);
+}
+window.slpSyncTimes=slpSyncTimes;
+function slpSet(k,v){slpSyncTimes();_slpDraft[k]=(_slpDraft[k]===v?'':v);renderSlpEditor()}
+window.slpSet=slpSet;
+function toggleSlpTag(kind,t){slpSyncTimes();var arr=_slpDraft[kind]||[];var i=arr.indexOf(t);if(i>-1){arr.splice(i,1)}else{if(t.indexOf('？')<0){var q=arr.indexOf(t+'？');if(q>-1)arr.splice(q,1)}if(arr.indexOf(t)<0)arr.push(t)}_slpDraft[kind]=arr;renderSlpEditor()}
+window.toggleSlpTag=toggleSlpTag;
+function addSlpTag(kind){slpSyncTimes();_slpAddKind=kind;renderSlpEditor()}
+window.addSlpTag=addSlpTag;
+function confirmAddTag(){
+  var i=document.getElementById('slpNewTag');var t=i?i.value.trim():'';
+  if(!t){_slpAddKind=null;renderSlpEditor();return}
+  /* v7g：自定义词是临时项，只进当天记录，不进标签池；取消勾选即删除 */
+  if((_slpDraft[_slpAddKind]||[]).indexOf(t)<0)_slpDraft[_slpAddKind].push(t);
+  _slpAddKind=null;renderSlpEditor();
+}
+window.confirmAddTag=confirmAddTag;
+function slpChipsHtml(kind,label,hint){
+  var arr=_slpDraft[kind]||[];
+  var pool=(slp().tags[kind]||[]).slice();
+  var tags=pool.slice();
+  arr.forEach(function(t){if(tags.indexOf(t)<0)tags.push(t)});
+  var h='<div style="font-size:12px;color:var(--sub);margin-top:12px">'+label+'<span style="color:var(--faint)"> · '+hint+'</span></div><div style="margin-top:4px">';
+  h+=tags.map(function(t){var on=arr.indexOf(t)>-1;
+    var tmp=pool.indexOf(t)<0;
+    return '<span class="chip'+(on?' on':'')+'"'+(tmp?' style="border-style:dashed" title="临时项 · 取消勾选即删除"':'')+' onclick="toggleSlpTag(\''+kind+'\',\''+t+'\')">'+esc(t)+'</span>'}).join('');
+  h+='<span class="chip chip-add" onclick="addSlpTag(\''+kind+'\')">＋ 添加</span>';
+  if(_slpAddKind===kind){
+    h+='<span style="display:inline-flex;gap:6px;margin:0 0 6px;vertical-align:middle"><input type="text" id="slpNewTag" placeholder="自己加一项" style="width:130px;padding:4px 10px;font-size:13px" onkeydown="if(event.keyCode===13){event.preventDefault();confirmAddTag()}"><button class="pill" style="padding:4px 12px;font-size:12px" onclick="confirmAddTag()">加</button></span>';
+  }
+  return h+'</div>';
+}
+function pillRowHtml(key,opts,cur){
+  return '<div class="pillrow">'+opts.map(function(o){
+    return '<span class="pill3'+(cur===o[0]?' on':'')+'" onclick="slpSet(\''+key+'\',\''+o[0]+'\')">'+o[1]+'</span>'}).join('')+'</div>';
+}
+function renderSlpEditor(){
+  var el=document.getElementById('slpDayEditor');
+  if(!_slpDay||_slpDay==='__off__'){el.style.display='none';return}
+  if(!_slpDraft)_slpDraft=JSON.parse(JSON.stringify(slp().days[_slpDay]||{bed:'',rise:'',durM:0,energy:'',state:'',ease:'',wake:'',behavior:[],factors:[],body:[],note:'',city:'gz'}));
+  var d=_slpDraft;
+  var h='<div class="sec" style="border-color:var(--brown);padding-bottom:12px">'+
+   '<div class="sec-title">'+esc(archDay(_slpDay))+'<span class="side">能勾的都勾 · 30 秒</span></div>'+
+   slpChipsHtml('behavior','睡前行为','昨晚做了什么 · 可多选')+
+   '<div style="display:flex;gap:10px;margin-top:12px">'+
+     '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">上床</div><input type="time" id="slpBed" value="'+(d.bed||'')+'" onchange="slpSyncTimes()" style="width:100%;height:37px;font-size:15px;line-height:37px;padding:0 9px;text-align:center;-webkit-appearance:none;appearance:none;min-height:0;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"></div>'+
+     '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">起床</div><input type="time" id="slpRise" value="'+(d.rise||'')+'" onchange="slpSyncTimes()" style="width:100%;height:37px;font-size:15px;line-height:37px;padding:0 9px;text-align:center;-webkit-appearance:none;appearance:none;min-height:0;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"></div>'+
+     '<div style="flex:1"><div style="font-size:11px;color:var(--faint)">时长（自动）</div><div id="slpDur" style="height:37px;display:flex;align-items:center;font-size:15px;padding:0 9px;border:1px solid var(--line);background:var(--fill);border-radius:8px;color:var(--ink)">'+durTxt(d.durM)+'</div></div>'+
+   '</div>'+
+   '<div style="font-size:12px;color:var(--sub);margin-top:12px">醒来精力<span style="color:var(--faint)"> · 单选 · 日历显示这条色</span></div>'+
+   pillRowHtml('energy',[['bad','灰 · 很差'],['mid','绿 · 中等'],['good','蓝 · 很好']],d.energy)+
+   '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'+
+     '<div style="flex:1;min-width:130px"><div style="font-size:12px;color:var(--sub)">睡眠状态</div>'+pillRowHtml('state',[['good','好'],['ok','还行'],['bad','不好']],d.state)+'</div>'+
+     '<div style="flex:1;min-width:130px"><div style="font-size:12px;color:var(--sub)">入睡难易</div>'+pillRowHtml('ease',[['easy','容易'],['mid','一般'],['hard','难']],d.ease)+'</div>'+
+   '</div>'+
+   '<div style="font-size:12px;color:var(--sub);margin-top:12px">夜醒次数</div>'+
+   pillRowHtml('wake',[['0','0'],['1','1'],['2','2'],['3+','3 次以上']],d.wake)+
+   slpChipsHtml('body','身体感受','可多选')+
+   slpChipsHtml('factors','影响因素','可多选 · 回想睡前流程')+
+   '<div style="font-size:12px;color:var(--sub);margin:12px 0 4px">当晚所在城市 · 天气｜'+(function(){var v=slp().days[_slpDay]||{};if(v.weather)return '<span style="color:var(--ink)">'+v.weather.txt+' · '+((cityOf(v.city||'gz')||CITIES.gz).name)+'</span>';var st=_slpWStatus[_slpDay];if(st==='out')return '<span style="color:var(--faint)">超过 7 天，不再补抓</span>';if(st==='fail')return '<span style="color:var(--faint)">未取到 · 再点一次保存可重试</span>';return '<span style="color:var(--faint)">未取到</span>'})()+'</div>'+
+   '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">'+(function(){var cityOpts=[['gz','广州'],['fs','佛山']].concat((store.myCities||[]).map(function(c){return [c.id,c.name]}));var cur=d.city||'gz';var p=cityOpts.map(function(o){return '<span class="pill3'+(cur===o[0]?' on':'')+'" onclick="toggleCity(\''+o[0]+'\')">'+o[1]+'</span>'}).join('');p+='<span class="pill3'+(_cityAdd?' on':'')+'" onclick="addCityStart()">＋ 添加</span>';if(_cityAdd)p+='<div style="display:flex;gap:6px;margin-top:5px"><input id="cityNew" placeholder="输入城市名，如「长沙」" style="flex:1;font-family:inherit;font-size:12.5px;padding:7px 10px;border:1px solid var(--line);background:var(--fill);border-radius:8px;outline:none;color:var(--ink)"><button class="pill" style="padding:6px 14px;font-size:12px;flex:none" onclick="confirmAddCity()">确认</button></div>';return p})()+'</div>'+
+   '<div style="font-size:12px;color:var(--sub);margin-top:12px">备注 <span style="color:var(--faint)">可空</span></div>'+
+   '<textarea id="slpNote" rows="2" style="font-size:13px" placeholder="例：凌晨 3 点醒了一次，想起标书的事">'+esc(d.note||'')+'</textarea>'+
+   '<div class="btn-row" style="margin-top:12px"><button class="act" onclick="closeSlpDay()">收起</button>'+
+   (slp().days[_slpDay]?'<button class="act" style="color:#b07c7c" onclick="clearSlpDay()">清除记录</button>':'')+
+   '<button class="pill" onclick="saveSlpDay()">保存</button></div></div>';
+  el.innerHTML=h;el.style.display='block';
+}
+function closeSlpDay(){_slpDay=null;renderSlpEditor()}
+window.closeSlpDay=closeSlpDay;
+function clearSlpDay(){if(!confirm('清除这一天的打卡记录？'))return;delete slp().days[_slpDay];_slpDay=null;save();renderSleep();toast('已清除')}
+window.clearSlpDay=clearSlpDay;
+function saveSlpDay(){
+  slpSyncTimes();
+  var d=_slpDraft;
+  var has=d.bed||d.rise||d.energy||d.state||d.ease||(d.wake!=='')||d.note||(d.behavior||[]).length||(d.factors||[]).length||(d.body||[]).length;
+  var dayKey=_slpDay;
+  if(has){d.durM=calcDur(d.bed,d.rise);d.city=d.city||'gz';slp().days[_slpDay]=d}
+  else{delete slp().days[_slpDay]}
+  _slpDay=null;save();renderSleep();toast('已记录');
+  if(has)fetchWeatherFor(dayKey,d.city||'gz');
+}
+window.saveSlpDay=saveSlpDay;
+var CITIES={gz:{name:'广州',lat:23.13,lon:113.26},fs:{name:'佛山',lat:23.02,lon:113.12}};
+var WCODE={0:'晴',1:'基本晴',2:'多云',3:'阴',45:'雾',48:'雾凇',51:'毛毛雨',53:'毛毛雨',55:'毛毛雨',61:'小雨',63:'中雨',65:'大雨',66:'冻雨',67:'冻雨',71:'小雪',73:'中雪',75:'大雪',77:'雪粒',80:'阵雨',81:'阵雨',82:'强阵雨',85:'阵雪',86:'阵雪',95:'雷雨',96:'雷雨',99:'雷雨'};
+function daysAgo(ds){var d=new Date(ds);var t=new Date(today());return Math.round((t-d)/86400000)}
+function cityOf(key){if(CITIES[key])return CITIES[key];return (store.myCities||[]).find(function(c){return c&&c.id===key})||null}
+function toggleCity(k){slpSyncTimes();_slpDraft.city=k;renderSlpEditor()}
+function addCityStart(){_cityAdd=true;renderSlpEditor()}
+function confirmAddCity(){
+  var inp=document.getElementById('cityNew');var name=(inp&&inp.value.trim())||'';
+  if(!name){toast('先输入城市名');return}
+  toast('正在查找 '+name+'…');
+  fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&format=json&name='+encodeURIComponent(name))
+   .then(function(r){return r.json()})
+   .then(function(j){
+     var r0=j.results&&j.results[0];
+     if(!r0){toast('没找到「'+name+'」');return}
+     var key='g'+r0.id;
+     store.myCities=store.myCities||[];
+     var dup=store.myCities.find(function(c){return c.id===key});
+     if(dup){dup.name=r0.name}else{store.myCities.push({id:key,name:r0.name,lat:r0.latitude,lon:r0.longitude})}
+     save();
+     _slpDraft.city=key;_cityAdd=false;
+     renderSlpEditor();toast('已添加 '+r0.name);
+   }).catch(function(e){console.warn('geocoding fail',e);toast('查找失败，稍后再试')});
+}
+window.confirmAddCity=confirmAddCity;
+window.toggleCity=toggleCity;
+window.addCityStart=addCityStart;
+
+
+var _slpWStatus={};
+function fetchWeatherFor(ds,city,retry){
+  var age=daysAgo(ds);
+  if(age<0||age>7){_slpWStatus[ds]='out';renderSlpEditor();return}
+  var v0=slp().days[ds];if(v0)delete v0.weather;
+  var c=cityOf(city)||CITIES.gz;
+  var u='https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+'&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&timezone=Asia%2FShanghai&past_days=7&forecast_days=1';
+  fetch(u).then(function(r){return r.json()}).then(function(j){
+    var di=((j.daily&&j.daily.time)||[]).indexOf(ds);
+    if(di<0){_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 天气未取到，可再点一次保存');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000);return}
+    var w={tmax:Math.round(j.daily.temperature_2m_max[di]),tmin:Math.round(j.daily.temperature_2m_min[di]),rain:j.daily.precipitation_sum[di]||0,code:j.daily.weather_code[di]};
+    w.txt=w.tmin+'~'+w.tmax+'°C '+(WCODE[w.code]||'')+(w.rain>0?' · 降水'+w.rain+'mm':'');
+    var v=slp().days[ds];
+    if(v){v.weather=w;_slpWStatus[ds]='ok';save();renderSleep();toast('已记录 · 天气已取')}
+  }).catch(function(e){console.warn('weather fetch fail',e);_slpWStatus[ds]='fail';renderSlpEditor();if(retry)toast('已记录 · 天气未取到，可再点一次保存');else setTimeout(function(){fetchWeatherFor(ds,city,true)},3000)})
+}
+
+function renderSlpCal(){
+  var s=slp();
+  function cell(ds,d2){
+    var v=s.days[ds];var bar='';
+    if(v&&v.energy)bar='<span class="cal-dots"><i class="cal-dot" style="background:'+SLP_ENERGY[v.energy].c+'"></i></span>';
+    if(v&&v.weather&&v.weather.rain>0)bar+='<span class="cal-dots"><i class="cal-dot" style="background:#6fa8dc" title="有降水"></i></span>';
+    if(ds>today())return '<span class="cal-cell" style="color:var(--faint)"><b>'+d2+'</b></span>';
+    return '<span class="cal-cell'+(ds===today()?' cal-today':'')+'" onclick="openSlpDay(\''+ds+'\')"><b>'+d2+'</b>'+bar+'</span>';
+  }
+  return monthGrid(slpYm(),cell);
+}
+function renderSlpIntent(){
+  var s=slp();var el=document.getElementById('slpIntentBody');
+  var it=s.intent;var h='';
+  if(s.pending){
+    h+='<div class="slp-pending">有新的阶段意图草稿（'+esc(s.pending.ym||'')+' 复盘产出）'+
+       '<div style="margin-top:5px">'+esc(s.pending.goal||'')+'</div>'+
+       ((s.pending.rules||[]).length?'<div style="font-size:11.5px;color:#8a7a52;margin-top:3px">'+s.pending.rules.map(function(r){return esc(r)}).join('<br>')+'</div>':'')+
+       '<div style="margin-top:8px"><button class="pill" style="padding:5px 14px;font-size:12px" onclick="adoptSlpDraft()">采用</button> <button class="act" style="margin-left:10px" onclick="discardSlpDraft()">忽略</button></div></div>';
+  }
+  if(it&&it.goal){
+    h+='<div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word">'+esc(it.goal)+'</div><button class="act" style="margin-left:8px;white-space:nowrap" onclick="editSlpIntent()">编辑</button></div>';
+    if((it.rules||[]).length)h+='<div class="ifthen">'+it.rules.map(function(r){return esc(r)}).join('<br>')+'</div>';
+  }else if(!s.pending){
+    h+='<div style="font-size:12.5px;color:var(--faint);line-height:1.7">还没有现阶段目标。先记打卡，月底复盘时生成草稿；也可以<button class="act" onclick="editSlpIntent()">直接写一条</button>。</div>';
+  }
+  el.innerHTML=h;
+}
+function editSlpIntent(){
+  var it=slp().intent||{goal:'',rules:[]};
+  var el=document.getElementById('slpIntentEditor');
+  el.style.display='block';
+  el.innerHTML='<div style="font-size:12px;color:var(--sub);margin:2px 0 4px">现阶段目标（一句话）</div>'+
+   '<textarea id="slpGoalIn" rows="2" placeholder="现阶段目标：优先保证 23:30 前上床，不再执着睡满 7 小时。">'+esc(it.goal||'')+'</textarea>'+
+   '<div style="font-size:12px;color:var(--sub);margin:8px 0 4px">障碍-计划 · 一行一条「如果…那么…」</div>'+
+   '<textarea id="slpRulesIn" rows="3">'+esc((it.rules||[]).join('\n'))+'</textarea>'+
+   '<div class="btn-row"><button class="act" onclick="hideSlpIntentEditor()">取消</button><button class="pill" onclick="saveSlpIntent()">保存</button></div>';
+}
+window.editSlpIntent=editSlpIntent;
+function hideSlpIntentEditor(){document.getElementById('slpIntentEditor').style.display='none'}
+window.hideSlpIntentEditor=hideSlpIntentEditor;
+function saveSlpIntent(){
+  var g=document.getElementById('slpGoalIn').value.trim();
+  var rules=document.getElementById('slpRulesIn').value.split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  if(!g){toast('写一句话目标');return}
+  slp().intent={goal:g,rules:rules};save();hideSlpIntentEditor();renderSlpIntent();toast('已保存');
+}
+window.saveSlpIntent=saveSlpIntent;
+function adoptSlpDraft(){var s=slp();s.intent={goal:s.pending.goal,rules:s.pending.rules||[]};s.pending=null;save();renderSleep();toast('已采用，置顶卡更新')}
+window.adoptSlpDraft=adoptSlpDraft;
+function discardSlpDraft(){slp().pending=null;save();renderSlpIntent();toast('已忽略')}
+window.discardSlpDraft=discardSlpDraft;
+function prevYm(ym){var p=ym.split('-');var dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-2,1);return dt.getFullYear()+'-'+pad2(dt.getMonth()+1)}
+function monthStats(ym){
+  var s=slp();var days=Object.keys(s.days).filter(function(d){return d.slice(0,7)===ym}).sort();
+  var st={n:days.length,beds:[],rises:[],durM:0,durN:0,wake:0,wakeN:0,wokeN:0,
+    buckets:{'9':0,'79':0,'57':0,'5':0},state:{good:0,ok:0,bad:0},ease:0,energy:{bad:0,mid:0,good:0},
+    bodyCount:{},goodFactors:{},badFactors:{}};
+  days.forEach(function(d){
+    var v=s.days[d]||{};
+    if(v.bed)st.beds.push(v.bed);
+    if(v.rise)st.rises.push(v.rise);
+    if(v.durM){st.durM+=v.durM;st.durN++;var hh=v.durM/60;
+      if(hh>=9)st.buckets['9']++;else if(hh>=7)st.buckets['79']++;else if(hh>=5)st.buckets['57']++;else st.buckets['5']++}
+    if(v.wake!==''&&v.wake!=null&&v.wake!==undefined){var w=parseInt(v.wake,10)||0;st.wake+=w;st.wakeN++;if(w>0)st.wokeN++}
+    if(v.state&&st.state[v.state]!=null)st.state[v.state]++;
+    if(v.ease==='easy')st.ease++;
+    if(v.energy&&st.energy[v.energy])st.energy[v.energy]++;
+    (v.body||[]).forEach(function(t){st.bodyCount[t]=(st.bodyCount[t]||0)+1});
+    var fs=v.factors||[];
+    if(v.state==='good')fs.forEach(function(t){st.goodFactors[t]=(st.goodFactors[t]||0)+1});
+    if(v.state==='bad')fs.forEach(function(t){st.badFactors[t]=(st.badFactors[t]||0)+1});
+  });
+  return st;
+}
+function statCard(lbl,val,dl){
+  var cl='var(--faint)';
+  if(dl&&dl.indexOf('▲')===0)cl='#3B6D11';
+  else if(dl&&dl.indexOf('▼')===0)cl='#185FA5';
+  return '<div class="stat-card"><div class="lbl">'+lbl+'</div><div class="val">'+val+'</div><div class="dl" style="color:'+cl+'">'+(dl||'')+'</div></div>';
+}
+function bucketHtml(lbl,n){return '<span style="flex:1;text-align:center;font-size:11.5px;padding:5px 0;background:#f6f5f1;border-radius:8px;color:var(--sub);min-width:66px">'+lbl+'　'+n+' 天</span>'}
+function topN(obj,n){return Object.keys(obj).sort(function(a,b){return obj[b]-obj[a]}).slice(0,n).map(function(k){return esc(k)+' '+obj[k]}).join(' · ')||'—'}
+function rngOf(arr){if(!arr.length)return '—';var a=arr.slice().sort();return a[0]+' – '+a[a.length-1]}
+function saveSlpRev(ym,k,v){var s=slp();s.rev=s.rev||{};s.rev[ym]=s.rev[ym]||{};s.rev[ym][k]=v;save()}
+window.saveSlpRev=saveSlpRev;
+function makeSlpDraft(ym){
+  var s=slp();var rv=(s.rev||{})[ym]||{};
+  var goal=(rv.woopG||'').trim();
+  if(!goal){toast('先写「下阶段目标」一句话');return}
+  var rules=(rv.woopR||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  s.pending={goal:goal,rules:rules,ym:ym};
+  save();renderSleep();toast('草稿已生成，去置顶卡点「采用」');
+}
+window.makeSlpDraft=makeSlpDraft;
+function adoptInsDraft(ym){
+  var s=slp();var rv=s.rev[ym];if(!rv)return;
+  var t=document.getElementById('slpDraftIns');
+  rv.insight=t?t.value:rv.draftInsight;
+  rv.draftInsight='';save();renderSleep();toast('洞察已采用');
+}
+window.adoptInsDraft=adoptInsDraft;
+function discardInsDraft(ym){var rv=slp().rev[ym];if(rv){rv.draftInsight='';save();renderSleep()}toast('已忽略')}
+window.discardInsDraft=discardInsDraft;
+function adoptWoopDraft(ym){
+  var s=slp();var rv=s.rev[ym];if(!rv)return;
+  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
+  var o=v('slpDraftO'),g=v('slpDraftG'),r=v('slpDraftR');
+  if(o)rv.woopO=o;if(g)rv.woopG=g;if(r)rv.woopR=r;
+  rv.draftO=rv.draftG=rv.draftR='';
+  if(g){
+    s.pending={goal:g,rules:r.split('\n').map(function(x){return x.trim()}).filter(Boolean),ym:ym};
+    toast('已采用 · 草稿挂到置顶卡，确认后才更新');
+  }else{toast('已采用')}
+  save();renderSleep();
+}
+window.adoptWoopDraft=adoptWoopDraft;
+function discardWoopDraft(ym){var rv=slp().rev[ym];if(rv){rv.draftO=rv.draftG=rv.draftR='';save();renderSleep()}toast('已忽略')}
+window.discardWoopDraft=discardWoopDraft;
+/* ---- v7h：草稿弹窗（洞察单框 / WOOP 三框） ---- */
+var _slpPanelKind=null,_slpPanelYm=null;
+function openSlpInsEdit(ym){
+  _slpPanelKind='ins';_slpPanelYm=ym;
+  var rv=(slp().rev||{})[ym]||{};
+  var hasD=!!rv.draftInsight;
+  document.getElementById('slpPanelTitle').textContent='洞察 · 编辑';
+  var pre=hasD?rv.draftInsight:(rv.insight||'');
+  var hint='这个月的睡眠有什么规律或关联？有什么障碍、决策和行动？';
+  document.getElementById('slpPanelBody').innerHTML='<div style="font-size:11.5px;color:var(--faint);margin-bottom:6px">'+hint+'</div><textarea id="slpPanelIns" rows="6">'+esc(pre)+'</textarea>'+panelBtns(hasD);
+  document.getElementById('slpPanel').style.display='flex';
+}
+function openSlpWoopEdit(ym){
+  _slpPanelKind='woop';_slpPanelYm=ym;
+  var rv=(slp().rev||{})[ym]||{};
+  var hasD=!!(rv.draftO||rv.draftG||rv.draftR);
+  document.getElementById('slpPanelTitle').textContent='WOOP · 编辑';
+  document.getElementById('slpPanelBody').innerHTML='<div style="font-size:12px;color:var(--sub);margin:6px 0 4px">障碍：这个月卡住你的是什么？可从原因分析里挑</div><textarea id="slpPanelO" rows="2">'+esc(hasD?(rv.draftO||''):(rv.woopO||''))+'</textarea><div style="font-size:12px;color:var(--sub);margin:8px 0 4px">下阶段目标：一句话，会显示在置顶卡</div><textarea id="slpPanelG" rows="2">'+esc(hasD?(rv.draftG||''):(rv.woopG||''))+'</textarea><div style="font-size:12px;color:var(--sub);margin:8px 0 4px">计划：如果…那么…，一行一条</div><textarea id="slpPanelR" rows="3">'+esc(hasD?(rv.draftR||''):(rv.woopR||''))+'</textarea>'+panelBtns(hasD);
+  document.getElementById('slpPanel').style.display='flex';
+}
+function panelBtns(hasD){
+  return hasD?'<div style="display:flex;gap:8px;margin-top:12px"><button class="s-pill alt" style="margin-top:0;flex:1" onclick="hideSlpPanel()">编辑</button><button class="s-pill" style="margin-top:0;flex:1" onclick="adoptSlpPanel()">采用</button></div>':'<div style="display:flex;gap:8px;margin-top:12px"><button class="s-pill alt" style="margin-top:0;flex:1" onclick="hideSlpPanel()">取消</button><button class="s-pill" style="margin-top:0;flex:1" onclick="adoptSlpPanel()">保存</button></div>';
+}
+function hideSlpPanel(){document.getElementById('slpPanel').style.display='none';_slpPanelKind=null}
+function discardSlpPanel(){
+  var rv=(slp().rev||{})[_slpPanelYm];
+  if(rv){if(_slpPanelKind==='ins')rv.draftInsight='';else{rv.draftO=rv.draftG=rv.draftR=''}save()}
+  hideSlpPanel();renderSleep();toast('已忽略');
+}
+function adoptSlpPanel(){
+  var rv=(slp().rev||{})[_slpPanelYm];if(!rv){hideSlpPanel();return}
+  function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
+  if(_slpPanelKind==='ins'){
+    var t=v('slpPanelIns');if(!t){toast('草稿为空');return}
+    rv.insight=t;rv.draftInsight='';
+  }else{
+    var o=v('slpPanelO'),g=v('slpPanelG'),r=v('slpPanelR');
+    if(o)rv.woopO=o;if(g)rv.woopG=g;if(r)rv.woopR=r;
+    rv.draftO=rv.draftG=rv.draftR='';
+    var s=slp();
+    if(g){s.pending={goal:g,rules:r.split('\n').map(function(x){return x.trim()}).filter(Boolean),ym:_slpPanelYm};toast('已采用 · 已挂到置顶卡，确认后更新')}else{toast('已采用')}
+  }
+  save();hideSlpPanel();renderSleep();
+}
+window.openSlpInsDraft=openSlpInsEdit;window.openSlpWoopDraft=openSlpWoopEdit;window.openSlpInsEdit=openSlpInsEdit;window.openSlpWoopEdit=openSlpWoopEdit;window.hideSlpPanel=hideSlpPanel;window.discardSlpPanel=discardSlpPanel;window.adoptSlpPanel=adoptSlpPanel;window.openSlpInsEdit=openSlpInsEdit;window.openSlpWoopEdit=openSlpWoopEdit;
+function renderSlpReview(){
+  var ym=slpYm();var st=monthStats(ym);
+  var pm=prevYm(ym);var pst=monthStats(pm);
+  var s=slp();s.rev=s.rev||{};var rv=s.rev[ym]=s.rev[ym]||{insight:'',woopO:'',woopG:'',woopR:'',draftInsight:'',draftO:'',draftG:'',draftR:''};
+  var avgDur=st.durN?Math.round(st.durM/st.durN/6)/10:0;
+  var pAvgDur=pst.durN?Math.round(pst.durM/pst.durN/6)/10:0;
+  var avgWake=st.wakeN?Math.round(st.wake/st.wakeN*10)/10:0;
+  var pAvgWake=pst.wakeN?Math.round(pst.wake/pst.wakeN*10)/10:0;
+  function dl(a,b,unit){if(!b)return '';var d2=Math.round((a-b)*10)/10;return (d2>=0?'▲ +':'▼ ')+d2+unit}
+  var goodN=st.state.good||0,pGoodN=pst.state.good||0;
+  var topBody=Object.keys(st.bodyCount).sort(function(a,b){return st.bodyCount[b]-st.bodyCount[a]})[0];
+  var h='<div class="sec"><div class="sec-title">与上月比<span class="side">'+pm+' → '+ym+'</span></div>'+
+   '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">'+
+   statCard('时长',avgDur?avgDur+' 时':'—',pAvgDur?dl(avgDur,pAvgDur,'时'):'')+
+   statCard('睡得好',st.n?goodN+' 天':'—',pst.n?dl(goodN,pGoodN,'天'):'')+
+   statCard('夜醒均值',st.wakeN?avgWake+' 次':'—',pAvgWake?dl(avgWake,pAvgWake,'次'):'')+
+   statCard('身体',st.n?(topBody||'—'):'—',st.n+' 天有记录')+
+   '</div></div>';
+  h+='<div class="sec"><div class="sec-title">1　作息怎么样</div>'+
+   '<div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap">'+
+   '<span style="flex:1;text-align:center;font-size:11.5px;padding:5px 0;background:#f6f5f1;border-radius:8px;color:var(--sub);min-width:110px">睡觉 '+rngOf(st.beds)+'</span>'+
+   '<span style="flex:1;text-align:center;font-size:11.5px;padding:5px 0;background:#f6f5f1;border-radius:8px;color:var(--sub);min-width:110px">起床 '+rngOf(st.rises)+'</span></div>'+
+   '<div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap">'+
+   bucketHtml('≥9 时',st.buckets['9'])+bucketHtml('7–9 时',st.buckets['79'])+bucketHtml('5–7 时',st.buckets['57'])+bucketHtml('≤5 时',st.buckets['5'])+'</div>'+'<div style="font-size:11.5px;color:var(--sub);margin-top:7px">'+(function(){var bm=(st.beds||[]).map(function(t){var p=t.split(':');return parseInt(p[0],10)*60+parseInt(p[1],10)});if(!bm.length)return '上床波动 —';var bAvg=bm.reduce(function(x,y){return x+y},0)/bm.length;var bDev=Math.round(bm.reduce(function(x,y){return x+Math.abs(y-bAvg)},0)/bm.length);var inR1=bm.filter(function(x){return Math.abs(x-bAvg)<=60}).length;return '上床波动 ±'+bDev+' 分 · '+inR1+' 天在 ±1 时内'})()+'</div></div>';
+  h+='<div class="sec"><div class="sec-title">2　状态怎么样</div>'+
+   '<div style="display:flex;gap:5px;flex-wrap:wrap">'+
+   bucketHtml('睡得好',st.state.good)+bucketHtml('还行',st.state.ok)+bucketHtml('不好',st.state.bad)+'</div>'+
+   '<div style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap">'+
+   bucketHtml('入睡容易',st.ease)+bucketHtml('有夜醒',st.wokeN)+bucketHtml('记了',st.n)+'</div></div>';
+  h+='<div class="sec"><div class="sec-title">3　原因分析</div>'+
+   '<div style="display:flex;gap:9px;flex-wrap:wrap">'+
+   '<div style="flex:1;min-width:150px;background:#f6f5f1;border-radius:10px;padding:9px 11px"><div style="font-size:11px;color:var(--faint)">睡得不好的日子反复出现</div><div style="font-size:12.5px;line-height:1.9;margin-top:4px;color:var(--sub)">'+topN(st.badFactors,4)+'</div></div>'+
+   '<div style="flex:1;min-width:150px;background:#f6f5f1;border-radius:10px;padding:9px 11px"><div style="font-size:11px;color:var(--faint)">睡得好的日子反复出现</div><div style="font-size:12.5px;line-height:1.9;margin-top:4px;color:var(--sub)">'+topN(st.goodFactors,4)+'</div></div>'+
+   '</div></div>';
+  /* 本月趋势（SVG 折线） */
+  var dim=new Date(parseInt(ym.slice(0,4),10),parseInt(ym.slice(5,7),10),0).getDate();
+  var W=340,H=130,padL=18,padR=8,padT=10,padB=20,y0=4,y1=10;
+  function px(d){return padL+(dim>1?(d-1)/(dim-1):0)*(W-padL-padR)}
+  function py(hh){return padT+(1-(hh-y0)/(y1-y0))*(H-padT-padB)}
+  var segs=[],cur=[],badPts=[];
+  var mmin=null,mmx=null,mminD='',mmxD='';
+  for(var dd=1;dd<=dim;dd++){
+    var dsk=ym+'-'+(dd<10?'0':'')+dd;
+    var v=s.days[dsk];
+    if(v&&v.durM){
+      var hh=v.durM/60;
+      cur.push([px(dd),py(hh)]);
+      if(v.state==='bad')badPts.push([px(dd),py(hh)]);
+      if(mmin===null||hh<mmin){mmin=hh;mminD=dsk.slice(5)}
+      if(mmx===null||hh>mmx){mmx=hh;mmxD=dsk.slice(5)}
+    }else{
+      if(cur.length>1)segs.push(cur);
+      cur=[];
+    }
+  }
+  if(cur.length>1)segs.push(cur);
+  var grid='';
+  for(var gy=y0;gy<=y1;gy++){
+    grid+='<line x1="'+padL+'" y1="'+py(gy)+'" x2="'+(W-padR)+'" y2="'+py(gy)+'" stroke="#e5e2da" stroke-width="1"/>'+
+          '<text x="'+(padL-6)+'" y="'+(py(gy)+3)+'" font-size="9" fill="#9a988f" text-anchor="end">'+gy+'</text>';
+  }
+  var plines=segs.map(function(seg){
+    return '<polyline points="'+seg.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ')+'" fill="none" stroke="#3b5b7e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  }).join('');
+  var dots=badPts.map(function(p){return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5" fill="#D85A30"/>'}).join('');
+  var xlabels='';
+  [1,8,15,22,dim].forEach(function(d){xlabels+='<text x="'+px(d)+'" y="'+(H-6)+'" font-size="9" fill="#9a988f" text-anchor="middle">'+d+'</text>'});
+  function fmtH(hh){return Math.floor(hh)+'时'+Math.round((hh-Math.floor(hh))*60)+'分'}
+  h+='<div class="sec"><div class="sec-title">本月趋势<span class="side">每日时长 · 小时 · 红点=睡得不好</span></div>'+
+     '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+grid+plines+dots+xlabels+'</svg>'+
+     (mmin!==null?'<div style="font-size:11.5px;color:var(--sub);margin-top:6px">最短 '+fmtH(mmin)+'（'+mminD+'）· 最长 '+fmtH(mmx)+'（'+mmxD+'）</div>':'')+
+     '</div>';
+  document.getElementById('slpReview').innerHTML=h;
+}
+function renderSlpTrend(){
+  var curYm=slpYm();
+  var p=curYm.split('-');var base=new Date(parseInt(p[0],10),parseInt(p[1],10)-1,1);
+  var pts=[];
+  for(var i=7;i>=0;i--){
+    var dt=new Date(base.getFullYear(),base.getMonth()-i,1);
+    var ym=dt.getFullYear()+'-'+pad2(dt.getMonth()+1);
+    var st=monthStats(ym);
+    var avg=st.durN?Math.round(st.durM/st.durN/6)/10:0;
+    pts.push({ym:ym,avg:avg,label:(dt.getMonth()+1)+'月'});
+  }
+  var withData=pts.filter(function(x){return x.avg>0});
+  var h='<div class="sec"><div class="sec-title">跨月趋势<span class="side">月均睡眠时长 · 小时</span></div>';
+  if(withData.length<2){
+    h+='<div style="font-size:12.5px;color:var(--faint);padding:8px 0 10px;line-height:1.8">记满两个月后，这里会画出跨月折线——阶段起伏一眼可见。目前有 '+withData.length+' 个月的数据。</div></div>';
+    document.getElementById('slpTrend').innerHTML=h;return;
+  }
+  function X(i2){return 46+i2*(380/(pts.length-1))}
+  function Y(v){var c=Math.max(4,Math.min(10,v));return 118-((c-4)/6)*96}
+  var line=withData.map(function(pt){var i2=pts.indexOf(pt);return X(i2)+','+Y(pt.avg)}).join(' ');
+  var svg='<svg viewBox="0 0 440 150" style="width:100%;height:auto">';
+  [4,7,10].forEach(function(g){var y2=Y(g);
+    svg+='<line x1="40" y1="'+y2+'" x2="432" y2="'+y2+'" stroke="#ecebe4" stroke-width="1"/>';
+    svg+='<text x="6" y="'+(y2+4)+'" font-size="11" fill="#c9c7c0">'+g+'h</text>';});
+  pts.forEach(function(pt,i2){
+    if(pt.avg>0)svg+='<circle cx="'+X(i2)+'" cy="'+Y(pt.avg)+'" r="3.5" fill="#3b5b7e"/>';
+    svg+='<text x="'+(X(i2)-9)+'" y="142" font-size="11" fill="#c9c7c0">'+pt.label+'</text>';});
+  svg+='<polyline points="'+line+'" fill="none" stroke="#3b5b7e" stroke-width="2" stroke-linejoin="round"/></svg>';
+  h+=svg+'<div style="font-size:11px;color:var(--faint);margin-top:4px">只有月均值，不带评判——阶段好不好，你在复盘里自己下结论。</div></div>';
+  document.getElementById('slpTrend').innerHTML=h;
+}
+function renderSleep(){
+  if(_slpDay===undefined)_slpDay=today();
+  store.sTab=store.sTab||'track';
+  var ym=slpYm();
+  document.getElementById('slpMonthLabel').textContent=ym.split('-')[0]+'年'+parseInt(ym.split('-')[1],10)+'月';
+  var tabs=[['track','打卡'],['review','复盘'],['trend','趋势']];
+  document.getElementById('slpTabs').innerHTML=tabs.map(function(t){
+    return '<span class="subtab'+(store.sTab===t[0]?' on':'')+'" onclick="setSlpTab(\''+t[0]+'\')">'+t[1]+'</span>'}).join('');
+  document.getElementById('slpTrack').style.display=store.sTab==='track'?'block':'none';
+  document.getElementById('slpReview').style.display=store.sTab==='review'?'block':'none';
+  document.getElementById('slpTrend').style.display=store.sTab==='trend'?'block':'none';
+  renderSlpIntent();
+  if(store.sTab==='track'){
+    document.getElementById('slpCalWrap').innerHTML=renderSlpCal();
+    renderSlpEditor();
+  }else if(store.sTab==='review'){renderSlpReview()}
+  else{renderSlpTrend()}
+}
+
+/* ============ 导出 ============ */
+/* ============ 从 JSON 恢复（合并式，不覆盖本地） ============ */
+function restoreFromJSON(file){
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var obj=JSON.parse(reader.result);
+      if(!obj||typeof obj!=='object'){toast('文件不是有效的备份 JSON');return}
+      var r=mergeStore(obj);
+      save();
+      try{renderDump()}catch(e){}
+      try{renderRoam()}catch(e){}
+      try{renderCollect()}catch(e){}
+      try{renderDirection()}catch(e){}
+      try{renderEmotion()}catch(e){}
+      try{renderSleep()}catch(e){}
+      try{renderQuote()}catch(e){}
+      toast('已恢复：新增 '+r.added+' 条（云端下次推送自动包含）');
+      pushSoon();
+    }catch(pe){
+      console.error('restoreFromJSON',pe);
+      toast('恢复失败：'+pe.message);
+    }
+  };
+  reader.readAsText(file);
+}
+function pickRestoreJSON(){
+  var inp=document.getElementById('restoreFile');
+  if(inp)inp.click();
+}
+window.pickRestoreJSON=pickRestoreJSON;window.restoreFromJSON=restoreFromJSON;
+
+function showExport(){document.getElementById('exportPanel').style.display='flex'}
+function hideExport(){document.getElementById('exportPanel').style.display='none'}
+window.showExport=showExport;window.hideExport=hideExport;
+window.addDump=addDump;window.addRoam=addRoam;window.addCollect=addCollect;
+window.addFive=addFive;window.addAvoid=addAvoidPrompt;
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast('已复制')},function(){toast('复制失败，见下方文本')})}
+  else{var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(x);toast('已复制')}
+}
+function withinWeek(dateStr){var now=new Date(),x=new Date(dateStr);if(isNaN(x))return false;
+  var a=new Date(now.getFullYear(),now.getMonth(),now.getDate());var b=new Date(x.getFullYear(),x.getMonth(),x.getDate());
+  return Math.round((a-b)/86400000)>=0&&Math.round((a-b)/86400000)<7}
+/* 时间范围（按 ISO 周） */
+function rangeOf(type){
+  var now=new Date();
+  var td=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(type==='week'||type==='lastWeek'){
+    var off=(td.getDay()+6)%7;
+    var thisMon=new Date(td.getFullYear(),td.getMonth(),td.getDate()-off);
+    if(type==='lastWeek'){
+      var lm=new Date(thisMon.getFullYear(),thisMon.getMonth(),thisMon.getDate()-7);
+      var ls=new Date(thisMon.getFullYear(),thisMon.getMonth(),thisMon.getDate()-1);
+      return {from:lm,to:ls};
+    }
+    var su=new Date(thisMon.getFullYear(),thisMon.getMonth(),thisMon.getDate()+6);
+    return {from:thisMon,to:su};
+  }
+  if(type==='month'){
+    var f=new Date(td.getFullYear(),td.getMonth(),1);
+    var l=new Date(td.getFullYear(),td.getMonth()+1,0);
+    return {from:f,to:l};
+  }
+  return null; /* all */
+}
+function withinRange(dateStr,range){
+  if(!range)return true;
+  var d=new Date(dateStr);if(isNaN(d))return false;
+  var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  return x>=range.from && x<=range.to;
+}
+function rangeLabel(type){
+  return {week:'本周（周一-周日）',lastWeek:'上周',month:'本月',all:'全部'}[type]||'全部';
+}
+function exportMarkdown(type){
+  type=type||'week';
+  doExport(rangeOf(type),rangeLabel(type));
+}
+window.exportMarkdown=exportMarkdown;
+function doExport(range,label){
+  function want(id){var el=document.getElementById(id);return el?el.checked:true}
+  var wk=archWeek();
+  var L=['# Planet 导出 · '+label,'','> the map of me 导出',''];
+  var cnt=0;
+  function inRange(d){
+    if(!range)return true;
+    var x=new Date(d.date);
+    if(range.from && x<range.from)return false;
+    if(range.to && x>range.to)return false;
+    return true;
+  }
+  function inRangeDate(ds){
+    if(!range)return true;
+    var x=new Date(ds);
+    if(range.from && x<range.from)return false;
+    if(range.to && x>range.to)return false;
+    return true;
+  }
+  function pushRoam(){
+    var arr=(store.roam||[]).filter(inRange).map(function(r){return {d:r.date,t:r.text}});
+    (store.dump||[]).filter(inRange).forEach(function(x){arr.push({d:x.date,t:'倾倒 · '+x.text})});
+    arr.sort(function(x,y){return y.d.localeCompare(x.d)});
+    if(arr.length){L.push('## 漫游 / 闪念');arr.forEach(function(r){L.push('- ('+r.d+') '+r.t);cnt++});L.push('')}
+  }
+  function pushCollect(){var arr=store.collect.filter(inRange);if(arr.length){L.push('## 收集');arr.forEach(function(c){L.push('- ('+(c.date||'')+') '+(c.quote?'★':'')+' '+c.text+(c.src?' — '+c.src:''));cnt++});L.push('')}}
+  function pushQuotes(){var mine=(store.quotes||[]).filter(function(q){return q.src&&q.src!=='flomo'});if(mine.length){L.push('## 新加入的金句');mine.forEach(function(q){L.push('- '+q.t+(q.src?' — '+q.src:''))});L.push('')}}
+  function pushChecks(){
+    var tc=store.checks||{};
+    var statDays=Object.keys(tc).sort().filter(function(d){return inRangeDate(d)});
+    var full=0,half=0,fb=0,noneN=0;var halfDates=[];var rank={none:0,fallback:1,half:2,full:3};
+    statDays.forEach(function(d){
+      var best='none';
+      Object.keys(tc[d]||{}).forEach(function(fid){var t=tierOf(tc[d][fid]||[]);if(rank[t]>rank[best])best=t});
+      if(best==='full')full++;else if(best==='half'){half++;halfDates.push(d.slice(5))}
+      else if(best==='fallback')fb++;else noneN++;
+    });
+    var n=statDays.length;
+    var streak=0,maxStreak=0;
+    statDays.forEach(function(d){
+      var best='none';
+      Object.keys(tc[d]||{}).forEach(function(fid){var t=tierOf(tc[d][fid]||[]);if(rank[t]>rank[best])best=t});
+      streak=(best==='full')?(streak+1):0;if(streak>maxStreak)maxStreak=streak;
+    });
+    L.push('## 打卡 · 逐日');
+    L.push('> 贴入知识库 Labs《英语阅读｜10周学习目标》');
+    if(n)L.push('> 本月统计：应打卡 '+n+' 天 · 完成 '+full+' · 半档 '+half+' · 兜底 '+fb+' · 断档 '+noneN);
+    if(n)L.push('> 完成率 '+Math.round(full/n*100)+'%（完成档口径）/ '+Math.round((full+half)/n*100)+'%（半档也算）');
+    if(n)L.push('> 最长连续 '+maxStreak+' 天'+(halfDates.length?' · 半档日期：'+halfDates.join('、'):''));
+    L.push('');
+    var seenF={};
+    statDays.forEach(function(d){
+      Object.keys(tc[d]||{}).forEach(function(fid){
+        var arr=tc[d][fid];
+        if(!arr||!arr.length)return;
+        var f=store.five.find(function(x){return x.id===fid});
+        if(!seenF[fid]){seenF[fid]=true;L.push('> 目标：'+(f?f.t:'（目标）'));L.push('')}
+        L.push('- '+d+' '+tierLabel(tierOf(arr)));
+        cnt++;
+      });
+    });
+    L.push('');
+  }
+  function pushSub(){
+    var mine=store.avoid.filter(function(a){return typeof a==='object'&&!a.seed});
+    if(!mine.length)return;
+    L.push('## 减法人生 · 我新增的');
+    L.push('> 贴入知识库《我的人生系统》不做清单');
+    L.push('');
+    mine.forEach(function(a){L.push('- '+a.t);cnt++});
+    L.push('');
+  }
+  function pushMood(){
+    var mg=store.mood||{};var any=false;
+    var zc={A:0,B:0,C:0,D:0};
+    Object.keys(mg.zones||{}).forEach(function(d){
+      if(!inRangeDate(d))return;
+      (mg.zones[d]||[]).forEach(function(z){if(zc[z]!=null)zc[z]++});
+    });
+    var mdays=Object.keys(Object.assign({},mg.diary,mg.zones)).sort();
+    mdays.forEach(function(d){
+      if(!inRangeDate(d))return;
+      if(!any){L.push('## 情绪 · 三层日记');L.push('> 贴入知识库 Self《情绪记录》');L.push('> 本月分布：A '+zc.A+' 天 · B '+zc.B+' 天 · C '+zc.C+' 天 · D '+zc.D+' 天');L.push('');any=true}
+      var v=mg.diary[d]||{};
+      var zs=(mg.zones[d]||[]).map(function(z){return z+' '+EMO_ZONES[z].axis}).join('；');
+      L.push('- '+d+(zs?'（'+zs+'）':''));
+      if(v.e1)L.push('  - 最值得说的一件事：'+v.e1);
+      if(v.e2)L.push('  - 情绪点：'+v.e2);
+      if(v.e3)L.push('  - 决策/行动：'+v.e3);
+      cnt++;
+    });
+    (mg.deep||[]).slice().sort(function(a,b){return (a.date||'').localeCompare(b.date||'')}).forEach(function(it){
+      if(!inRangeDate(it.date))return;
+      if(!any){L.push('## 情绪 · 三层日记');L.push('> 贴入知识库 Self《情绪记录》');L.push('');any=true}
+      L.push('- '+it.date+' 五步分析：'+(it.s1||''));
+      L.push('  - 自动思维：'+(it.s2||'')+' ｜ 情绪：'+(it.s3||''));
+      L.push('  - 反应分析：'+(it.s4||'')+' ｜ 结果与行动：'+(it.s5||''));
+      cnt++;
+    });
+    if(any)L.push('');
+  }
+  function pushSleep(){
+    var sp=slp();var any=false;
+      var sd=Object.keys(sp.days||{}).sort().filter(function(d){return inRangeDate(d)});if(sd.length){
+        L.push('## 睡眠 · 每日打卡');L.push('> 贴入知识库 Self《身体·运动·表达》· 作息与身体信号');L.push('');any=true;
+        var durSum=0,durN=0,beds=[],wakeSum=0;var en={bad:0,mid:0,good:0},stn={good:0,ok:0,bad:0},ea={easy:0,mid:0,hard:0};var bodyC={},facC={};
+        sd.forEach(function(d){var v=sp.days[d]||{};
+          if(v.durM){durSum+=v.durM;durN++}
+          if(v.bed)beds.push(v.bed);
+          if(v.wake!=='')wakeSum+=parseInt(v.wake,10)||0;
+          if(v.energy&&en[v.energy]!=null)en[v.energy]++;
+          if(v.state&&stn[v.state]!=null)stn[v.state]++;
+          if(v.ease&&ea[v.ease]!=null)ea[v.ease]++;
+          (v.body||[]).forEach(function(t){bodyC[t]=(bodyC[t]||0)+1});
+          (v.factors||[]).forEach(function(t){facC[t]=(facC[t]||0)+1});
+        });
+        beds.sort();
+        var med=beds.length?beds[Math.floor(beds.length/2)]:'--';
+        function freq(o){return Object.keys(o).sort(function(a,b){return o[b]-o[a]}).map(function(t){return t+' '+o[t]}).join(' · ')||'—'}
+        var avg=durN?Math.floor(durSum/durN/60)+'时'+Math.round(durSum/durN%60)+'分':'--';
+        L.push('> 本月统计（'+sd.length+' 天）');
+        L.push('> 应记 '+sd.length+' 天 · 平均 '+avg+' · 上床中位 '+med+' · 夜醒合计 '+wakeSum+' 次');
+        L.push('> 精力：差 '+en.bad+' / 中 '+en.mid+' / 好 '+en.good+'　状态：好 '+stn.good+' / 还行 '+stn.ok+' / 不好 '+stn.bad+'　入睡：易 '+ea.easy+' / 一般 '+ea.mid+' / 难 '+ea.hard);
+        L.push('> 身体频次：'+freq(bodyC));
+        L.push('> 因素频次：'+freq(facC));
+        L.push('');
+      }
+    Object.keys(sp.days||{}).sort().forEach(function(d){
+      if(!inRangeDate(d))return;var v=sp.days[d];
+      var parts=[];
+      if(v.bed)parts.push('上床 '+v.bed);if(v.rise)parts.push('起床 '+v.rise);
+      if(v.durM)parts.push('时长 '+Math.floor(v.durM/60)+'时'+(v.durM%60)+'分');
+      if(v.energy)parts.push('精力'+({bad:'差',mid:'中',good:'好'}[v.energy]));
+      if(v.state)parts.push('状态'+({good:'好',ok:'还行',bad:'不好'}[v.state]));
+      if(v.ease)parts.push('入睡'+({easy:'易',mid:'一般',hard:'难'}[v.ease]));
+      if(v.wake)parts.push('夜醒 '+v.wake);
+      if((v.body||[]).length)parts.push('身体：'+v.body.join('、'));
+      if((v.factors||[]).length)parts.push('因素：'+v.factors.join('、'));
+      if(v.note)parts.push('备注：'+v.note);
+      if(v.weather)parts.push(v.weather.txt);
+      L.push('- '+d+' '+parts.join(' · '));cnt++;
+    });
+    Object.keys(sp.rev||{}).sort().forEach(function(ym){
+      var v=sp.rev[ym];if(!v||!v.insight)return;
+      if(!inRangeDate(ym+'-01'))return;
+      if(!any){L.push('## 睡眠 · 每日打卡');L.push('> 贴入知识库 Self《身体·运动·表达》· 作息与身体信号');L.push('');any=true}
+      L.push('- '+ym+' 洞察（草稿采用制）：'+v.insight.replace(/\n/g,' / '));cnt++;
+    });
+    if(any)L.push('');
+  }
+  if(want('expRoam'))pushRoam();
+  if(want('expCollect')){pushCollect();pushQuotes()}
+  if(want('expDir')){pushChecks();pushSub()}
+  if(want('expMood'))pushMood();
+  if(want('expSleep'))pushSleep();
+  if(!cnt)L.push('（这个时间段还没有内容）');
+  L.push('', '---', '', '> 请帮手提炼：找出反复出现的卡点 / 念头，建议下周观察什么。');
+  var txt=L.join('\n');
+  var fname='planet-export-'+label.replace(/ ~ /g,'_').replace(/[^0-9A-Za-z\u4e00-\u9fa5_]+/g,'-')+'.md';
+  var blob=new Blob([txt],{type:'text/markdown;charset=utf-8'});
+  var aEl=document.createElement('a');aEl.href=URL.createObjectURL(blob);aEl.download=fname;
+  document.body.appendChild(aEl);aEl.click();document.body.removeChild(aEl);
+  copyText(txt);
+  toast('已下载 '+fname+' · 内容也已复制')
+}
+
+/* ============ 自定义日期范围导出 ============ */
+function showDateRange(){
+  var now=new Date();
+  var monthAgo=new Date(now.getFullYear(),now.getMonth()-1,now.getDate());
+  var fEl=document.getElementById('rangeFrom');var tEl=document.getElementById('rangeTo');
+  if(fEl)fEl.value=monthAgo.getFullYear()+'-'+pad2(monthAgo.getMonth()+1)+'-'+pad2(monthAgo.getDate());
+  if(tEl)tEl.value=now.getFullYear()+'-'+pad2(now.getMonth()+1)+'-'+pad2(now.getDate());
+  document.getElementById('dateRangePanel').style.display='flex';
+}
+function hideDateRange(){document.getElementById('dateRangePanel').style.display='none'}
+function doCustomExport(){
+  var fEl=document.getElementById('rangeFrom');var tEl=document.getElementById('rangeTo');
+  var f=fEl?fEl.value:'';var t=tEl?tEl.value:'';
+  if(!f && !t){toast('至少填一边');return}
+  if(f && t && f>t){toast('起始日不能晚于结束日');return}
+  var from=f?new Date(f+'T00:00:00'):null;
+  var to=t?new Date(t+'T23:59:59'):null;
+  var range={from:from,to:to};
+  var label=(f&&t)?(f+' ~ '+t):(f?('从 '+f):('截至 '+t));
+  doExport(range,label);
+  hideDateRange();
+  hideExport();
+}
+window.showDateRange=showDateRange;window.hideDateRange=hideDateRange;window.doCustomExport=doCustomExport;
+function backupJSON(){
+  var b=new Blob([JSON.stringify(store,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mapofme-backup-'+today()+'.json';a.click();
+  toast('备份已下载')
+}
+window.backupJSON=backupJSON;
+
+
+/* ============ 启动 ============ */
+fillSplash();
+go('splash');
+
+/* 已配置同步 → 启动后询问是否拉取 */
+setTimeout(function(){
+  if(!getToken()){setSyncStatus('off');return}
+  setSyncStatus('syn');
+  if(getGistId()){
+    pullGist().then(function(ok){if(!ok)setSyncStatus('err')});
+  }else{
+    /* token 在但 gistId 没了（清缓存/换设备），尝试找回来 */
+    setupSync(getToken());
+  }
+},1200);
+
+/* 注册 Service Worker */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    reg.addEventListener('updatefound',function(){
+      var sw=reg.installing;if(!sw)return;
+      sw.addEventListener('statechange',function(){
+        if(sw.state==='installed' && navigator.serviceWorker.controller){
+          toast('有新版本，点「检查更新」可刷新');
+        }
+      });
+    });
+  }).catch(function(e){console.error('SW reg',e)});
+}
+
+/* 检查更新按钮 */
+function checkUpdate(){
+  if(!navigator.serviceWorker){toast('当前环境不支持 SW');return}
+  navigator.serviceWorker.getRegistration().then(function(reg){
+    if(!reg){toast('尚未注册 SW');return}
+    reg.update().then(function(){
+      if(reg.waiting){
+        reg.waiting.postMessage({type:'SKIP_WAITING'});
+        setTimeout(function(){location.reload()},500);
+        toast('正在刷新…');
+      }else{
+        toast('已是最新版');
+      }
+    });
+  });
+}
+window.checkUpdate=checkUpdate;
+window.showSync=showSync;window.hideSync=hideSync;
+window.submitToken=submitToken;window.manualSync=manualSync;
+window.pullFromCloud=pullFromCloud;window.disconnectSync=disconnectSync;
+})();
+</script>
+<div id="askMask" style="display:none;position:fixed;inset:0;z-index:95;align-items:center;justify-content:center;background:rgba(40,37,32,.28)">
+  <div style="background:#fff;border-radius:14px;padding:20px 18px 14px;width:78%;max-width:300px;box-shadow:0 10px 34px rgba(40,37,32,.18)">
+    <div style="font-size:14.5px;font-weight:600;margin-bottom:6px">确认删除吗？</div>
+    <div id="askBody" style="font-size:12.5px;color:#8a887e;margin-bottom:16px;line-height:1.7"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="dlg-btn dlg-cancel" onclick="askCancel()" style="background:#f1efe8;color:#6b6a63;border:0;border-radius:999px;padding:7px 18px;font-size:12.5px;cursor:pointer">取消</button>
+      <button class="dlg-btn dlg-ok" onclick="askOk()" style="background:#b07c7c;color:#fff;border:0;border-radius:999px;padding:7px 18px;font-size:12.5px;cursor:pointer">确认删除</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+
+
+
+

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>v87 样张 · 删除确认弹窗 + 三层日记方案A</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:#f1efe8;color:#2f2f2f;line-height:1.65;padding:18px 12px 40px}
+.wrap{max-width:390px;margin:0 auto}
+h1{font-size:17px;font-weight:700;margin:6px 0 2px;letter-spacing:.5px}
+.page-tag{font-size:11px;color:#9a988f;margin-bottom:18px}
+.sec{background:#fff;border:1px solid #e5e2da;border-radius:14px;padding:14px 14px 6px;margin-bottom:14px}
+.sec-t{font-size:13px;font-weight:600;margin-bottom:10px;letter-spacing:.5px}
+.sec-t .side{font-weight:400;font-size:11px;color:#9a988f;margin-left:8px}
+.hint{font-size:11.5px;color:#9a988f;margin:0 2px 12px;line-height:1.7}
+.row{display:flex;gap:9px;padding:10px 2px;border-bottom:1px dashed #e5e2da;font-size:13.5px;align-items:center}
+.row .no{font-size:12px;color:#9a988f;width:10px;flex:none}
+.row .txt{flex:1;min-width:0}
+.row .nm{font-size:13.5px;word-break:break-word}
+.row .meta{font-size:11px;color:#9a988f;margin-top:2px}
+.act{background:none;border:0;color:#b07c7c;font-size:11.5px;cursor:pointer;padding:0 2px}
+.pill{background:#3b5b7e;color:#fff;border:0;border-radius:999px;padding:8px 18px;font-size:13px;cursor:pointer}
+/* 自定义确认弹窗 */
+.mask{display:none;position:fixed;inset:0;z-index:90;align-items:center;justify-content:center;background:rgba(40,37,32,.28)}
+.mask.show{display:flex}
+.dlg{background:#fff;border-radius:14px;padding:20px 18px 14px;width:78%;max-width:300px;box-shadow:0 10px 34px rgba(40,37,32,.18)}
+.dlg-t{font-size:14.5px;font-weight:600;margin-bottom:6px}
+.dlg-b{font-size:12.5px;color:#8a887e;margin-bottom:16px;line-height:1.7}
+.dlg-btns{display:flex;gap:8px;justify-content:flex-end}
+.dlg-btn{border-radius:999px;padding:7px 18px;font-size:12.5px;cursor:pointer;border:0}
+.dlg-cancel{background:#f1efe8;color:#6b6a63}
+.dlg-ok{background:#b07c7c;color:#fff}
+/* 三层日记方案A */
+.dq{padding:10px 0;border-bottom:1px dashed #e5e2da}
+.dq:last-child{border-bottom:0;padding-bottom:2px}
+.dq-head{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.dq-badge{width:17px;height:17px;border-radius:50%;background:#f1efe8;border:1px solid #dcd9d0;color:#8a887e;font-size:10.5px;display:flex;align-items:center;justify-content:center;flex:none}
+.dq-q{font-size:12px;color:var(--sub,#6b6a63)}
+.dq-a{font-size:13.5px;color:#2f2f2f;white-space:pre-wrap;word-break:break-word;padding-left:24px;line-height:1.8}
+.dq-empty{padding:10px 0;border-bottom:1px dashed #e5e2da}
+.dq-empty .dq-a{color:#c9c7c0;font-size:12.5px}
+.dq-note{font-size:11px;color:#9a988f;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>v87 样张</h1>
+  <div class="page-tag">删除确认弹窗 + 三层日记方案A · 可交互 · 确认后落地</div>
+
+  <!-- ① 删除确认弹窗 -->
+  <div class="sec">
+    <div class="sec-t">① 删除确认弹窗<span class="side">点「删除」试试</span></div>
+    <div class="hint">减法人生 / 漫游 / 收集 / 目标 / 金句的删除按钮统一加这道确认——误触有挽回机会</div>
+    <div class="row">
+      <span class="no">·</span>
+      <div class="txt"><div class="nm">与其刷短视频，不如看几页书</div><div class="meta">种子 · 来自「减法人生」</div></div>
+      <button class="act" onclick="delDemo('与其刷短视频，不如看几页书')">删除</button>
+    </div>
+    <div class="row">
+      <span class="no">·</span>
+      <div class="txt"><div class="nm">与其纠结过去，不如往前看</div><div class="meta">种子 · 来自「减法人生」</div></div>
+      <button class="act" onclick="delDemo('与其纠结过去，不如往前看')">删除</button>
+    </div>
+    <div style="font-size:11px;color:#9a988f;margin-top:8px">删除按钮保持现在的样式不变 · 只在点击后弹确认</div>
+  </div>
+
+  <!-- ② 三层日记 方案A -->
+  <div class="sec">
+    <div class="sec-t">② 三层日记 · 方案A<span class="side">编号徽章 + 分隔线</span></div>
+    <div class="hint">三问各带编号徽章，问与答紧凑、段间淡分隔线；<b>没填的那问整块不出现</b>（下方示例：第2问留空）</div>
+    <div class="dq">
+      <div class="dq-head"><span class="dq-badge">1</span><span class="dq-q">今天发生在我身上、最值得说的一件事是什么？</span></div>
+      <div class="dq-a">标书被打回第三次。中午出去走了十分钟，回来把第 4 版的目录推翻重排，居然一次过。</div>
+    </div>
+    <div class="dq">
+      <div class="dq-head"><span class="dq-badge">3</span><span class="dq-q">基于此，我做了什么决策和行动？</span></div>
+      <div class="dq-a">以后每次改版前先列目录大纲给同事看一眼，不再闷头改完才交。</div>
+    </div>
+    <div class="dq-note">↑ 第 2 问「今天我的情绪点」当天没写 → 整块隐藏，不占位置</div>
+  </div>
+
+  <!-- ③ 对照：全填的样子 -->
+  <div class="sec">
+    <div class="sec-t">③ 对照 · 三问全填</div>
+    <div class="dq">
+      <div class="dq-head"><span class="dq-badge">1</span><span class="dq-q">今天发生在我身上、最值得说的一件事是什么？</span></div>
+      <div class="dq-a">早上提前二十分钟到公司，把今天的三个会都提前准备了材料。</div>
+    </div>
+    <div class="dq">
+      <div class="dq-head"><span class="dq-badge">2</span><span class="dq-q">今天我的情绪点是什么？（用上帝视角，抽离地看它）</span></div>
+      <div class="dq-a">会议连着开有点烦躁，但准备好材料之后踏实了很多。</div>
+    </div>
+    <div class="dq">
+      <div class="dq-head"><span class="dq-badge">3</span><span class="dq-q">基于此，我做了什么决策和行动？</span></div>
+      <div class="dq-a">以后开会前一律提前列要点清单。</div>
+    </div>
+  </div>
+
+  <div style="font-size:11px;color:#9a988f;text-align:center;margin-top:20px">样张 v1 · 2026.10.29 · 确认后落地 index.html</div>
+</div>
+
+<!-- 删除确认弹窗（demo） -->
+<div class="mask" id="mask">
+  <div class="dlg">
+    <div class="dlg-t">确认删除吗？</div>
+    <div class="dlg-b" id="dlgBody">删除后将同步到云端，此操作不可撤销。</div>
+    <div class="dlg-btns">
+      <button class="dlg-btn dlg-cancel" onclick="closeDlg()">取消</button>
+      <button class="dlg-btn dlg-ok" onclick="closeDlg()">确认删除</button>
+    </div>
+  </div>
+</div>
+<script>
+function delDemo(t){document.getElementById('dlgBody').textContent='「'+t+'」删除后将同步到云端，此操作不可撤销。';document.getElementById('mask').classList.add('show')}
+function closeDlg(){document.getElementById('mask').classList.remove('show')}
+document.getElementById('mask').addEventListener('click',function(e){if(e.target===this)closeDlg()});
+</script>
+</body>
+</html>

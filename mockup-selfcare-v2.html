@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self Care 页样稿 · v2</title>
+<style>
+:root{
+  --bg:#faf9f6; --ink:#1a1a1a; --sub:#8a8a85; --faint:#c9c7c0; --line:#ecebe4; --fill:#f0efeb;
+  --paper:#faf9f6; --brown:#3a3530; --brown-sub:#8a8275; --brown-faint:#b3ab9c;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#e8e6e0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  display:flex;justify-content:center;padding:24px 0;color:var(--ink)}
+.phone{width:420px;max-width:96vw;background:var(--paper);border-radius:24px;padding:18px 16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.12);min-height:900px}
+.serif{font-family:"Songti SC","Noto Serif SC","STSong",serif}
+/* 顶栏 */
+.pg-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.pg-back{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);color:var(--sub);
+  display:flex;align-items:center;justify-content:center;font-size:17px;flex:0 0 auto;background:#fff}
+.pg-title{display:flex;align-items:baseline;gap:10px;min-width:0}
+.pg-title .en{font-size:11px;letter-spacing:2.5px;color:var(--faint);text-transform:uppercase}
+.pg-title .cn{font-size:17px;font-weight:600;letter-spacing:1px}
+.pg-date{margin-left:auto;font-size:11px;color:var(--faint);white-space:nowrap}
+/* 卡片 */
+.sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 14px 6px;margin-bottom:14px}
+.sec-title{display:flex;align-items:baseline;font-size:13.5px;font-weight:600;letter-spacing:.5px;margin-bottom:10px}
+.sec-title .side{margin-left:auto;font-size:11px;color:var(--faint);font-weight:400;letter-spacing:0}
+.footnote{text-align:center;font-size:11px;color:var(--faint);letter-spacing:1px;margin:18px 0 8px}
+/* 意图卡（原「现阶段意图」格式：目标一句话 + 如果…那么…） */
+.intent-goal{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.7;color:var(--ink);padding-bottom:10px}
+.intent-goal .edit{color:var(--sub);font-size:12px;text-decoration:underline;white-space:nowrap;flex:0 0 auto;margin-top:2px;background:none;border:0;cursor:pointer;font-family:inherit}
+.ift{font-size:12px;color:var(--brown-faint);line-height:1.9;padding:9px 0 10px;border-top:1px dashed var(--line)}
+/* 情绪四象限 */
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:12px}
+.quad .q{border-radius:10px;padding:10px 12px}
+.quad .q .t{font-size:12.5px;font-weight:700;letter-spacing:.3px}
+.quad .q .w{font-size:11.5px;color:var(--sub);margin-top:4px;line-height:1.6}
+/* 模块切换 */
+.subtabs{display:flex;gap:6px;padding:3px;background:#f0efeb;border-radius:10px;margin:0 2px 12px}
+.subtab{flex:1;text-align:center;font-size:12.5px;padding:6px 0;color:var(--sub);border-radius:8px;cursor:pointer}
+.subtab.on{background:#fff;color:var(--ink);font-weight:600}
+/* 月历 */
+.calwrap{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd{font-size:10px;color:var(--faint);text-align:center;padding:2px 0 4px}
+.cal-cell{min-height:42px;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;cursor:pointer;background:#fff}
+.cal-cell b{font-size:11px;font-weight:400;color:var(--sub);line-height:1}
+.cal-cell.cal-empty{border:0;background:none;cursor:default}
+.cal-cell.cal-today{border-color:var(--brown)}
+.cal-dots{display:flex;gap:2px;height:4px}
+.cal-dot{width:14px;height:4px;border-radius:2px;display:inline-block}
+.legend{display:flex;gap:12px;margin-top:9px;font-size:11px;color:var(--faint);flex-wrap:wrap;align-items:center}
+.legend i{display:inline-block}
+.p-tag{font-size:10px;color:#B01E2E;border:1px solid #E8C9CC;border-radius:4px;padding:0 4px;margin-left:3px;font-weight:400}
+/* 打卡编辑器 */
+.ed-sec{border-color:var(--brown) !important;padding-bottom:12px !important}
+.ed-lb{font-size:12px;color:var(--sub);margin-top:12px}
+.ed-lb .hint{color:var(--faint);font-size:11px}
+.pillrow{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pill3{flex:1;text-align:center;font-size:12.5px;padding:7px 4px;border:1px solid var(--line);border-radius:10px;
+  color:var(--sub);cursor:pointer;background:#fff;min-width:56px}
+.pill3.on{border-color:var(--brown);background:#f0efeb;color:var(--brown);font-weight:600}
+.time3{display:flex;gap:10px;margin-top:12px}
+.time3>div{flex:1}
+.time3 .lb{font-size:11px;color:var(--faint)}
+.time3 .box{height:37px;display:flex;align-items:center;justify-content:center;font-size:15px;
+  border:1px solid var(--line);background:var(--fill);border-radius:8px;color:var(--ink)}
+.chkrow{display:flex;gap:8px;margin-top:12px}
+.chk{flex:1;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--sub);
+  border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer;background:#fff}
+.chk .box{width:15px;height:15px;border:1.4px solid var(--faint);border-radius:4px;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+.chk.on{border-color:var(--brown);background:#f0efeb;color:var(--brown)}
+.chk.on .box{background:var(--brown);border-color:var(--brown)}
+.inp1{width:100%;font-family:inherit;font-size:13px;color:var(--ink);border:1px solid var(--line);
+  background:var(--fill);border-radius:10px;padding:9px 11px;outline:none;margin-top:6px}
+textarea.note{width:100%;font-family:inherit;font-size:13px;color:var(--ink);border:1px solid var(--line);
+  background:var(--fill);border-radius:10px;padding:9px 11px;outline:none;resize:vertical;margin-top:6px}
+::placeholder{color:var(--faint)}
+.btn-row{display:flex;align-items:center;gap:14px;margin-top:14px;padding-bottom:4px}
+.act{color:var(--sub);font-size:12px;text-decoration:underline;white-space:nowrap;background:none;border:0;cursor:pointer;font-family:inherit}
+.act.del{color:#b07c7c}
+.btn-row .pill{margin-left:auto}
+.pill{background:var(--ink);color:#fff;border-radius:999px;font-size:14px;letter-spacing:.5px;
+  padding:8px 22px;border:0;cursor:pointer;font-family:inherit}
+/* 情绪编辑 */
+.zone-row{display:flex;gap:6px;margin-top:6px}
+.zone{flex:1;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 2px;cursor:pointer;background:#fff}
+.zone .n{font-size:12px;font-weight:600}
+.zone .w{font-size:10px;color:var(--faint);margin-top:2px}
+.zone.on{border-width:1.5px;background:var(--fill)}
+.mock-note{font-size:11px;color:var(--brown-sub);background:#fff;border:1px dashed var(--brown-faint);
+  border-radius:10px;padding:8px 12px;margin:4px 0 14px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- 顶栏 -->
+  <div class="pg-head">
+    <button class="pg-back">‹</button>
+    <div class="pg-title"><span class="cn serif">Self Care</span><span class="en">Body &amp; Mind</span></div>
+    <span class="pg-date">12 月 14 日 · 一</span>
+  </div>
+
+  <div class="mock-note">样稿 v2：意图卡回归「现阶段意图」格式（目标一句话 + 如果…那么…），情绪/睡眠模块各一张；情绪四象限保留。</div>
+
+  <!-- ====== 模块切换 ====== -->
+  <div class="subtabs">
+    <div class="subtab on" id="tabA" onclick="sw('A')">情绪打卡</div>
+    <div class="subtab" id="tabB" onclick="sw('B')">睡眠打卡</div>
+  </div>
+
+  <!-- ====== 模块 A：情绪 ====== -->
+  <div id="modA">
+    <!-- 意图卡 -->
+    <div class="sec">
+      <div class="sec-title">现阶段意图<span class="side">只记方向 · 无达标判定</span></div>
+      <div class="intent-goal"><span>现阶段目标：情绪来了先看见它、写下来，不憋着也不发泄给身边人，月底能看出自己的情绪周期。</span><button class="edit">编辑</button></div>
+      <div class="ift">
+        如果晚上到家还在想工作的事，那么先写三行日记再洗澡。<br>
+        如果烦躁拖到了第二天，那么当天就点开日历补记，不攒。<br>
+        如果一周都没记，那么不做周复盘，从今天继续，不补旧账。
+      </div>
+    </div>
+
+    <!-- 情绪四象限 -->
+    <div class="sec">
+      <div class="sec-title">情绪四象限<span class="side" onclick="tg('quad')" style="cursor:pointer">收起 ▾</span></div>
+      <div class="quad" id="quad">
+        <div class="q" style="background:#FEF0E5"><div class="t" style="color:#F2834F">A · 高愉悦 × 高能量</div><div class="w">热情、兴奋、喜悦、专注</div></div>
+        <div class="q" style="background:#E5F4F0"><div class="t" style="color:#3D9E7E">B · 高愉悦 × 低能量</div><div class="w">平静、满足、放松、惬意</div></div>
+        <div class="q" style="background:#FBF3E2"><div class="t" style="color:#E8A13D">C · 低愉悦 × 高能量</div><div class="w">焦虑、烦躁、愤怒、挫败</div></div>
+        <div class="q" style="background:#EDF0F5"><div class="t" style="color:#7A8BA6">D · 低愉悦 × 低能量</div><div class="w">低落、无力、疲惫、绝望</div></div>
+      </div>
+    </div>
+
+    <!-- 月历 -->
+    <div class="sec">
+      <div class="sec-title">本月情绪<span class="side">颜色 = 情绪区间 · 点天记录</span></div>
+      <div class="calwrap" id="calA"></div>
+      <div class="legend">
+        <span><i class="cal-dot" style="background:#F2834F"></i> 热情 · 兴奋</span>
+        <span><i class="cal-dot" style="background:#3D9E7E"></i> 平静 · 满足</span>
+        <span><i class="cal-dot" style="background:#E8A13D"></i> 焦虑 · 烦躁</span>
+        <span><i class="cal-dot" style="background:#7A8BA6"></i> 低落 · 疲惫</span>
+      </div>
+    </div>
+
+    <!-- 单日编辑 -->
+    <div class="sec ed-sec">
+      <div class="sec-title">12 月 13 日 · 日<span class="side">区可多选 · 30 秒</span></div>
+      <div class="ed-lb">情绪区间<span class="hint"> · 点选，可多选</span></div>
+      <div class="zone-row">
+        <div class="zone on" style="border-color:#F2834F"><div class="n" style="color:#F2834F">热情</div><div class="w">兴奋 · 专注</div></div>
+        <div class="zone" style="border-color:#3D9E7E"><div class="n" style="color:#3D9E7E">平静</div><div class="w">满足 · 惬意</div></div>
+        <div class="zone" style="border-color:#E8A13D"><div class="n" style="color:#E8A13D">焦虑</div><div class="w">烦躁 · 挫败</div></div>
+        <div class="zone" style="border-color:#7A8BA6"><div class="n" style="color:#7A8BA6">低落</div><div class="w">无力 · 疲惫</div></div>
+      </div>
+      <div class="ed-lb">日记<span class="hint"> · 可空，想到什么写什么</span></div>
+      <textarea class="note" rows="2" placeholder="例：下午方案被推翻，烦了一小时，晚上遛狗就好多了">周日补觉到 10 点，下午把卧室收拾了一遍，整个人都松下来了。</textarea>
+      <div class="btn-row"><button class="act">收起</button><button class="pill">保存</button></div>
+    </div>
+  </div>
+
+  <!-- ====== 模块 B：睡眠 ====== -->
+  <div id="modB" style="display:none">
+    <!-- 意图卡 -->
+    <div class="sec">
+      <div class="sec-title">现阶段意图<span class="side">只记方向 · 无达标判定</span></div>
+      <div class="intent-goal"><span>现阶段目标：每月 90% 固定起床睡觉时间，早上不用闹钟也能醒、醒了不赖床，知道自己需要睡多久，不再靠猜。</span><button class="edit">编辑</button></div>
+      <div class="ift">
+        如果很晚才到家，那么到家就直接洗漱上床，不刷手机。<br>
+        如果躺下 20 分钟没睡着，那么起来看几页书，不硬躺。<br>
+        如果某天晚睡了，那么第二天如实记录，不自责不焦虑。
+      </div>
+    </div>
+
+    <!-- 月历 -->
+    <div class="sec">
+      <div class="sec-title">本月睡眠<span class="side">颜色 = 醒来精力 · 点天打卡</span></div>
+      <div class="calwrap" id="calB"></div>
+      <div class="legend">
+        <span><i class="cal-dot" style="background:#4A7BA7"></i> 精力好</span>
+        <span><i class="cal-dot" style="background:#6B8F6B"></i> 中等</span>
+        <span><i class="cal-dot" style="background:#A9A29A"></i> 很差</span>
+        <span style="margin-left:auto"><span class="p-tag">经</span> 经期</span>
+      </div>
+    </div>
+
+    <!-- 单日编辑 -->
+    <div class="sec ed-sec">
+      <div class="sec-title">12 月 13 日 · 日<span class="side">能勾的都勾 · 30 秒</span></div>
+
+      <div class="time3">
+        <div><div class="lb">上床</div><div class="box">23:40</div></div>
+        <div><div class="lb">起床</div><div class="box">07:50</div></div>
+        <div><div class="lb">时长（自动）</div><div class="box">8 时 10 分</div></div>
+      </div>
+
+      <div class="ed-lb">醒来精力<span class="hint"> · 单选 · 日历显示这条色</span></div>
+      <div class="pillrow">
+        <div class="pill3">灰 · 很差</div><div class="pill3">绿 · 中等</div><div class="pill3 on">蓝 · 很好</div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:130px"><div class="ed-lb">睡眠状态</div>
+          <div class="pillrow"><div class="pill3 on">好</div><div class="pill3">还行</div><div class="pill3">不好</div></div></div>
+        <div style="flex:1;min-width:130px"><div class="ed-lb">入睡难易</div>
+          <div class="pillrow"><div class="pill3 on">容易</div><div class="pill3">一般</div><div class="pill3">难</div></div></div>
+      </div>
+
+      <div class="ed-lb">夜醒次数</div>
+      <div class="pillrow">
+        <div class="pill3 on">0</div><div class="pill3">1</div><div class="pill3">2</div><div class="pill3">3 次以上</div>
+      </div>
+
+      <div class="chkrow">
+        <div class="chk on" onclick="cg(this)"><span class="box">✓</span> 无闹钟自然醒</div>
+        <div class="chk on" onclick="cg(this)"><span class="box">✓</span> 醒了不赖床</div>
+      </div>
+
+      <div class="ed-lb">睡前做了什么<span class="hint"> · 一句话，可空 · 给以后的分析用</span></div>
+      <input class="inp1" value="泡了脚，11 点后手机放客厅充电" placeholder="例：刷手机到 1 点 / 喝了咖啡 / 加班到 12 点">
+
+      <div class="ed-lb">经期<span class="hint"> · 单选，非经期不用管</span></div>
+      <div class="pillrow">
+        <div class="pill3 on">Day 1</div><div class="pill3">Day 2</div><div class="pill3">Day 3</div>
+        <div class="pill3">Day 4</div><div class="pill3">Day 5</div>
+      </div>
+
+      <div class="ed-lb">备注 <span class="hint">可空</span></div>
+      <textarea class="note" rows="2" placeholder="例：凌晨 3 点醒了一次，想起标书的事"></textarea>
+
+      <div class="btn-row"><button class="act">收起</button><button class="act del">清除记录</button><button class="pill">保存</button></div>
+    </div>
+  </div>
+
+  <div class="footnote">情绪与身体，都是自己的信号</div>
+</div>
+
+<script>
+/* ---- 四象限折叠 ---- */
+function tg(id){var b=document.getElementById(id);b.style.display=b.style.display==='none'?'':'none'}
+/* ---- 模块切换 ---- */
+function sw(m){
+  document.getElementById('modA').style.display=m==='A'?'':'none';
+  document.getElementById('modB').style.display=m==='B'?'':'none';
+  document.getElementById('tabA').classList.toggle('on',m==='A');
+  document.getElementById('tabB').classList.toggle('on',m==='B');
+}
+/* ---- 视觉示例开关 ---- */
+function cg(el){el.classList.toggle('on')}
+/* ---- 示例月历（2026 年 12 月，1 日 = 周二） ---- */
+var SLP_SAMPLE={4:'mid',5:'good',6:'good',7:'good',8:'mid',9:'bad',10:'bad',11:'mid',12:'good',13:'good',14:'good',2:'good',3:'mid',1:'mid'};
+var PERIOD_SAMPLE=[1,2,3,4,5];
+var EMO_SAMPLE={1:['A','B'],2:['B'],3:['B','C'],4:['B'],5:['A'],6:['A','B'],7:['B'],8:['C'],9:['C','D'],10:['D'],11:['C'],12:['B','A'],13:['A','B'],14:['B']};
+var ZC={A:'#F2834F',B:'#3D9E7E',C:'#E8A13D',D:'#7A8BA6'};
+var SC={bad:'#A9A29A',mid:'#6B8F6B',good:'#4A7BA7'};
+function buildCal(elId,mode){
+  var w=document.getElementById(elId);var h='';
+  ['日','一','二','三','四','五','六'].forEach(function(d){h+='<div class="cal-wd">'+d+'</div>'});
+  for(var i=0;i<2;i++)h+='<div class="cal-cell cal-empty"></div>';
+  for(var d=1;d<=31;d++){
+    var today=d===14?' cal-today':'';
+    var inner='';
+    if(mode==='slp'){
+      var c=SLP_SAMPLE[d];
+      var bar=c?'<span class="cal-dots"><i class="cal-dot" style="background:'+SC[c]+'"></i></span>'
+              :'<span class="cal-dots"><i class="cal-dot" style="background:#e5e2da"></i></span>';
+      var tag=PERIOD_SAMPLE.indexOf(d)>=0?'<span style="position:absolute;top:2px;right:3px;font-size:8px;color:#B01E2E">经</span>':'';
+      inner='<div style="position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:3px">'+tag+'<b>'+d+'</b>'+bar+'</div>';
+    }else{
+      var zs=EMO_SAMPLE[d]||[];
+      var dots=zs.length?'<span class="cal-dots">'+zs.map(function(z){return '<i class="cal-dot" style="background:'+ZC[z]+'"></i>'}).join('')+'</span>'
+                        :'<span class="cal-dots"><i class="cal-dot" style="background:#e5e2da"></i></span>';
+      inner='<b>'+d+'</b>'+dots;
+    }
+    h+='<div class="cal-cell'+today+'">'+inner+'</div>';
+  }
+  w.innerHTML=h;
+}
+buildCal('calA','emo');
+buildCal('calB','slp');
+</script>
+</body>
+</html>

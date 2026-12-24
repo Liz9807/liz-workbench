@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>v7t 样张 · 新配色与新组件</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:#f1efe8;color:#2f2f2f;line-height:1.65;padding:18px 12px 40px}
+.wrap{max-width:390px;margin:0 auto}
+h1{font-size:17px;font-weight:700;margin:6px 0 2px;letter-spacing:.5px}
+.page-tag{font-size:11px;color:#9a988f;margin-bottom:18px}
+.sec{background:#fff;border:1px solid #e5e2da;border-radius:14px;padding:14px 14px 6px;margin-bottom:14px}
+.sec-t{font-size:13px;font-weight:600;margin-bottom:10px;letter-spacing:.5px}
+.sec-t .side{font-weight:400;font-size:11px;color:#9a988f;margin-left:8px}
+.hint{font-size:11.5px;color:#9a988f;margin:0 2px 12px;line-height:1.7}
+/* 四象限 */
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quad-card{border-radius:10px;padding:10px 10px;font-size:12.5px;line-height:1.7}
+.quad-card b{display:block;font-size:12px;margin-bottom:2px}
+/* 月历 */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd{text-align:center;font-size:10.5px;color:#9a988f;padding:2px 0}
+.cal-cell{position:relative;aspect-ratio:1;border-radius:9px;background:#faf9f5;text-align:center;font-size:12px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.cal-dots{display:flex;gap:2px;height:5px}
+.cal-dot{width:5px;height:5px;border-radius:50%}
+.cal-today{outline:1.5px solid #3b5b7e;outline-offset:-1.5px}
+.dir-cell{border-radius:9px;font-size:11.5px;display:flex;align-items:center;justify-content:center}
+/* 弹窗迷你象限 */
+.mini-quad{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini-card{border:1.5px solid #e5e2da;border-radius:10px;padding:8px 9px;font-size:11.5px;line-height:1.65;cursor:pointer;background:#faf9f5;color:#6b6a63;transition:all .15s}
+.mini-card b{display:block;font-size:11.5px}
+.mini-card.on-A{background:#FDEBE7;border-color:#E8593D;color:#B5432E}
+.mini-card.on-B{background:#E5F4F0;border-color:#3D9E7E;color:#2C7A62}
+.mini-card.on-C{background:#FBF3E2;border-color:#E8A13D;color:#A66F1E}
+.mini-card.on-D{background:#EDF0F5;border-color:#7A8BA6;color:#57657E}
+/* chips */
+.chips{margin-top:4px}
+.chip{display:inline-block;padding:5px 12px;margin:0 5px 6px 0;border:1px solid #e0ddd4;border-radius:999px;font-size:12.5px;color:#6b6a63;background:#fff}
+.chip.on{background:#3b5b7e;border-color:#3b5b7e;color:#fff}
+/* 打卡编辑卡 */
+.chk-card{border:1px solid #e5e2da;border-radius:14px;background:#fff;padding:12px 12px 8px;margin-top:2px}
+.chk-t{font-size:14px;font-weight:600;margin-bottom:6px}
+.chk-row{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px dashed #e5e2da;font-size:13.5px}
+.chk-row input{accent-color:#3b5b7e;width:16px;height:16px}
+.ifthen{font-size:11.5px;color:#8a887e;background:#f6f5f0;border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.8}
+.btn-row{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;padding-bottom:6px}
+.pill{background:#3b5b7e;color:#fff;border:0;border-radius:999px;padding:8px 18px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>v7t 样张</h1>
+  <div class="page-tag">四块新设计预览 · 只读演示，不影响正式页面 · 确认后才落地</div>
+
+  <!-- ① 新配色四象限 -->
+  <div class="sec">
+    <div class="sec-t">① 情绪四象限 · 新配色<span class="side">色相=愉悦度 · 饱和=能量</span></div>
+    <div class="quad">
+      <div class="quad-card" style="background:#FDEBE7"><b style="color:#B5432E">A · 高愉悦 × 高能量</b>热情、兴奋、喜悦、专注</div>
+      <div class="quad-card" style="background:#E5F4F0"><b style="color:#2C7A62">B · 高愉悦 × 低能量</b>平静、满足、放松、惬意</div>
+      <div class="quad-card" style="background:#FBF3E2"><b style="color:#A66F1E">C · 低愉悦 × 高能量</b>焦虑、烦躁、愤怒、挫败</div>
+      <div class="quad-card" style="background:#EDF0F5"><b style="color:#57657E">D · 低愉悦 × 低能量</b>低落、无力、疲惫、绝望</div>
+    </div>
+  </div>
+
+  <!-- ② 月历色点效果 -->
+  <div class="sec">
+    <div class="sec-t">② 月历色点效果<span class="side">新色上历的样子</span></div>
+    <div style="font-size:11.5px;color:#9a988f;margin-bottom:8px">一天多区可叠多点 · 下面是几天的模拟</div>
+    <div class="cal-grid">
+      <span class="cal-wd">日</span><span class="cal-wd">一</span><span class="cal-wd">二</span><span class="cal-wd">三</span><span class="cal-wd">四</span><span class="cal-wd">五</span><span class="cal-wd">六</span>
+      <span class="cal-cell cal-today"><b>28</b><span class="cal-dots"><i class="cal-dot" style="background:#E8593D"></i><i class="cal-dot" style="background:#7A8BA6"></i></span></span>
+      <span class="cal-cell"><b>29</b><span class="cal-dots"><i class="cal-dot" style="background:#3D9E7E"></i></span></span>
+      <span class="cal-cell"><b>30</b><span class="cal-dots"><i class="cal-dot" style="background:#E8A13D"></i></span></span>
+      <span class="cal-cell"><b>31</b><span class="cal-dots"><i class="cal-dot" style="background:#FDEBE7;border:1px solid #E8593D"></i></span></span>
+      <span class="cal-cell"><b>1</b><span class="cal-dots"></span></span>
+      <span class="cal-cell"><b>2</b><span class="cal-dots"><i class="cal-dot" style="background:#B5432E"></i><i class="cal-dot" style="background:#3D9E7E"></i></span></span>
+      <span class="cal-cell"><b>3</b><span class="cal-dots"></span></span>
+    </div>
+    <div style="font-size:11px;color:#9a988f;margin-top:8px">淡底=当日主区色 · 深点=色点 · 点亮的 31 号是「区被记录但较轻」的示例</div>
+  </div>
+
+  <!-- ③ 弹窗选区迷你象限 -->
+  <div class="sec">
+    <div class="sec-t">③ 弹窗选区 · 迷你象限<span class="side">点卡片试试 · 选中才出现颜色</span></div>
+    <div style="font-size:11.5px;color:#9a988f;margin-bottom:8px">保持情绪地图设计：术语+心情词都在 · 弹窗内默认无色</div>
+    <div class="mini-quad" id="mq">
+      <div class="mini-card" data-z="A" onclick="tg('A')"><b>A · 高愉悦 × 高能量</b>热情、兴奋、喜悦、专注</div>
+      <div class="mini-card" data-z="B" onclick="tg('B')"><b>B · 高愉悦 × 低能量</b>平静、满足、放松、惬意</div>
+      <div class="mini-card" data-z="C" onclick="tg('C')"><b>C · 低愉悦 × 高能量</b>焦虑、烦躁、愤怒、挫败</div>
+      <div class="mini-card" data-z="D" onclick="tg('D')"><b>D · 低愉悦 × 低能量</b>低落、无力、疲惫、绝望</div>
+    </div>
+    <div style="font-size:11px;color:#9a988f;margin-top:8px" id="mqOut">已选：无</div>
+  </div>
+
+  <!-- ④ Sleep chips 新词 -->
+  <div class="sec">
+    <div class="sec-t">④ Sleep · 新预设词<span class="side">改动处已圈出</span></div>
+    <div style="font-size:12px;color:#6b6a63;margin-top:2px">睡前行为</div>
+    <div class="chips">
+      <span class="chip">看书</span><span class="chip">泡脚</span><span class="chip">拉伸</span><span class="chip on">学习</span><span class="chip">冥想</span><span class="chip">听播客</span><span class="chip">无屏幕30分钟</span>
+    </div>
+    <div style="font-size:12px;color:#6b6a63;margin-top:6px">影响因素</div>
+    <div class="chips">
+      <span class="chip">玩手机</span><span class="chip">想事情</span><span class="chip">情绪不好</span><span class="chip on">经期？</span><span class="chip">加班</span><span class="chip on">奶茶</span><span class="chip on">天气</span><span class="chip on">睡前喝水多</span><span class="chip">运动</span><span class="chip">晚饭太晚</span><span class="chip">环境吵</span>
+    </div>
+    <div style="font-size:12px;color:#6b6a63;margin-top:6px">身体感受</div>
+    <div class="chips">
+      <span class="chip">肩颈紧</span><span class="chip">头沉</span><span class="chip on">眼皮肿</span><span class="chip">腰酸</span><span class="chip">无</span>
+    </div>
+    <div style="font-size:11px;color:#9a988f;margin-top:4px">深色=选中示例 · 「洗澡→学习」「眼睛干→眼皮肿」旧记录一并迁移</div>
+  </div>
+
+  <!-- ⑤ Direction 月历 + 补卡 -->
+  <div class="sec">
+    <div class="sec-t">⑤ Direction · 本月打卡月历<span class="side">整月节奏 · 可点补卡</span></div>
+    <div style="font-size:11.5px;color:#9a988f;margin-bottom:8px">聚合所有启用目标取最高完成度：<span style="color:#3D9E7E">■ 满格</span> <span style="color:#E8A13D">■ 半格</span> <span style="color:#7A8BA6">■ 兜底</span> <span style="color:#c9c7c0">■ 未打</span></div>
+    <div class="cal-grid" id="dcal"></div>
+    <div style="font-size:11px;color:#9a988f;margin-top:8px">点任意一天 → 弹出那天的编辑卡（忘记填的随时补）</div>
+  </div>
+
+  <div class="sec" style="border-color:var(--brown)">
+    <div class="sec-t">⑥ 补打卡编辑卡<span class="side">点月历某天出现 · 原版今日打卡样式 · 示例 10.15</span></div>
+    <div class="chk-card">
+      <div class="chk-t">10.15 Wed. · 英语阅读</div>
+      <label class="chk-row"><input type="checkbox"> 第1遍原文阅读</label>
+      <label class="chk-row"><input type="checkbox" checked> 背新单词</label>
+      <label class="chk-row"><input type="checkbox" checked> 阅读解析</label>
+      <label class="chk-row"><input type="checkbox"> 第2遍原文阅读</label>
+      <label class="chk-row"><input type="checkbox" checked> 第3遍原文阅读</label>
+      <label class="chk-row" style="border-top:1px dashed var(--line);margin-top:4px"><input type="checkbox"> 兜底：10 个单词</label>
+      <div class="ifthen">如果今晚太累或加班，那么就打开「不背单词」学 10 个单词。<br>如果只做得完一步，那么就完成完整学习任务里的任意一步。<br>如果断了一天以上，那么不陷入自责情绪了，接着往下学习。</div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between">
+        <span style="font-size:11px;color:#9a988f">10.15 Wed.</span>
+        <span style="font-size:11.5px;color:#E8593D">已完成（三刷）</span>
+      </div>
+    </div>
+    <div class="btn-row"><button class="pill">保存</button></div>
+  </div>
+
+  <div style="font-size:11px;color:#9a988f;text-align:center;margin-top:20px">样张 v1 · 2026.10.28 · 确认后落地 index.html</div>
+</div>
+<script>
+var on={};
+function tg(z){
+  on[z]=!on[z];
+  document.querySelectorAll('.mini-card').forEach(function(c){
+    var z2=c.getAttribute('data-z');
+    c.className='mini-card'+(on[z2]?' on-'+z2:'');
+  });
+  var sel=Object.keys(on).filter(function(k){return on[k]});
+  document.getElementById('mqOut').textContent='已选：'+(sel.length?sel.join(' + '):'无');
+}
+(function(){
+  var g=document.getElementById('dcal');
+  var pat=['full','half','full','none','none','full','full','fallback','half','full','none','none','full','full','full','half','none','fallback','full','full','none','half','full','full','none','full','half','full','full','none','full'];
+  var colors={full:'#3D9E7E',half:'#E8A13D',fallback:'#7A8BA6',none:'#faf9f5'};
+  var h='';
+  ['日','一','二','三','四','五','六'].forEach(function(w){h+='<span class="cal-wd">'+w+'</span>'});
+  for(var i=1;i<=31;i++){
+    var t=pat[i-1]||'none';
+    h+='<span class="dir-cell" style="background:'+(t==='none'?'#faf9f5':colors[t])+';color:'+(t==='none'?'#c9c7c0':'#fff')+';border:'+(t==='none'?'1px solid #e5e2da':'0')+'">'+i+'</span>';
+  }
+  g.innerHTML=h;
+})();
+</script>
+</body>
+</html>

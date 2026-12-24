@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>v89 样张 · 回顾页改版 + 复盘页改版 + 打卡小日历</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:#f1efe8;color:#2f2f2f;line-height:1.65;padding:18px 12px 40px}
+.wrap{max-width:390px;margin:0 auto}
+h1{font-size:17px;font-weight:700;margin:6px 0 2px;letter-spacing:.5px}
+.page-tag{font-size:11px;color:#9a988f;margin-bottom:18px}
+.sec{background:#fff;border:1px solid #e5e2da;border-radius:14px;padding:14px 14px 6px;margin-bottom:14px}
+.sec-t{font-size:13px;font-weight:600;margin-bottom:10px;letter-spacing:.5px}
+.sec-t .side{font-weight:400;font-size:11px;color:#9a988f;margin-left:8px}
+.hint{font-size:11.5px;color:#9a988f;margin:0 2px 12px;line-height:1.7}
+/* 只读分布 */
+.dist{display:flex;gap:8px;margin:4px 0 10px}
+.d-item{flex:1;border-radius:10px;padding:10px 8px;text-align:center}
+.d-item b{display:block;font-size:18px}
+.d-item span{font-size:11px;opacity:.85}
+.d-dates{font-size:11.5px;color:#6b6a63;line-height:1.9}
+.d-dates .lnk{color:#3b5b7e;border-bottom:1px dotted #3b5b7e;cursor:pointer}
+/* 复盘统计 */
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.st-cell{background:#f6f5f0;border-radius:10px;padding:10px}
+.st-cell .k{font-size:11px;color:#9a988f}
+.st-cell .v{font-size:15px;font-weight:600;margin-top:2px}
+.st-cell .sub{font-size:10.5px;color:#9a988f;margin-top:2px}
+.st-full{grid-column:1/-1;background:#f6f5f0;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.9}
+.st-full b{color:#3b5b7e}
+/* 打卡小日历 */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd{text-align:center;font-size:10.5px;color:#9a988f;padding:2px 0}
+.cal-cell{aspect-ratio:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:11.5px}
+.legend{font-size:11px;color:#9a988f;margin-top:8px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>v89 样张</h1>
+  <div class="page-tag">回顾页改版 / 复盘页改版 / 打卡小日历 · 三个「只读展示」页面 · 确认后落地</div>
+
+  <!-- ① 情绪回顾页改版 -->
+  <div class="sec">
+    <div class="sec-t">① 情绪「回顾」页 · 改版后<span class="side">手填框全删 · 纯只读</span></div>
+    <div class="hint">4 触发词框 + 2 调节框 + 自由框全部删除。整页只保留本月分布（数字自动算）——写月度总结时对着看，比凭印象准</div>
+    <div class="dist">
+      <div class="d-item" style="background:#FEF0E5;color:#C26337"><b>1 天</b><span>A 高愉悦×高能量</span></div>
+      <div class="d-item" style="background:#E5F4F0;color:#2C7A62"><b>9 天</b><span>B 高愉悦×低能量</span></div>
+      <div class="d-item" style="background:#FBF3E2;color:#A66F1E"><b>2 天</b><span>C 低愉悦×高能量</span></div>
+      <div class="d-item" style="background:#EDF0F5;color:#57657E"><b>4 天</b><span>D 低愉悦×低能量</span></div>
+    </div>
+    <div class="d-dates">
+      C 区：10-24、10-31（点开看当天原话）<br>
+      D 区：10-27、10-29、11-02、11-05
+    </div>
+    <div style="font-size:11px;color:#9a988f;margin-top:8px">触发词、调节策略 → 由知识库月报归纳，写进 Wiki《情绪四象限》页，App 不再收集</div>
+  </div>
+
+  <!-- ② 睡眠复盘页改版 -->
+  <div class="sec">
+    <div class="sec-t">② 睡眠「复盘」页 · 改版后<span class="side">insight+WOOP 删除 · 纯只读</span></div>
+    <div class="hint">月度洞察与 WOOP 手填框删除（与 insight 本来就重复）——整页变成只读月度统计，数字自动算</div>
+    <div class="st-grid">
+      <div class="st-cell"><div class="k">本月应记</div><div class="v">5 天</div><div class="sub">10-27 ~ 10-31</div></div>
+      <div class="st-cell"><div class="k">平均时长</div><div class="v">8时20分</div><div class="sub">最短 6时50分 · 最长 9时10分</div></div>
+      <div class="st-cell"><div class="k">上床中位</div><div class="v">23:20</div><div class="sub">最早 22:50 · 最晚 00:10</div></div>
+      <div class="st-cell"><div class="k">夜醒合计</div><div class="v">5 次</div><div class="sub">有夜醒的天数 4 / 5</div></div>
+    </div>
+    <div class="st-full">
+      精力：中 3 / 好 1 / 差 1　·　状态：还行 3 / 不好 2　·　入睡：易 3 / 难 1<br>
+      身体频次：<b>眼皮肿 5</b> · 肩颈紧 3 · 起不来 2<br>
+      因素频次：<b>天气 3</b> · 经期？ 3 · 奶茶 1 · 想事情 1
+    </div>
+    <div style="font-size:11px;color:#9a988f;margin-top:8px">睡眠洞察与复盘 → 由知识库月报产出，App 不再收集</div>
+  </div>
+
+  <!-- ③ 打卡半档小日历 -->
+  <div class="sec">
+    <div class="sec-t">③ 打卡页 · 半档/断档小日历<span class="side">看半档集中在什么时候</span></div>
+    <div class="hint">按档位着色——如果半档集中在周一或加班日，就是目标页里写的「障碍」命中的硬证据</div>
+    <div class="cal-grid" id="mc"></div>
+    <div class="legend">■ 完成档（深蓝）　■ 半档（浅蓝）　■ 兜底（橙）　□ 断档（灰）　· 10-01~10-31 示例数据</div>
+  </div>
+
+  <div style="font-size:11px;color:#9a988f;text-align:center;margin-top:20px">样张 v1 · 2026.11.01 · 确认后落地 index.html</div>
+</div>
+<script>
+(function(){
+  var g=document.getElementById('mc');
+  var pat=['full','full','half','full','full','full','none','none','full','half','full','full','fallback','none','none','full','full','full','half','full','full','none','none','full','full','full','half','full','full','full','full'];
+  var colors={full:'#3b5b7e',half:'#85b7eb',fallback:'#ef9f27',none:'#faf9f5'};
+  var h='';
+  ['日','一','二','三','四','五','六'].forEach(function(w){h+='<span class="cal-wd">'+w+'</span>'});
+  for(var i=1;i<=31;i++){
+    var t=pat[i-1]||'none';
+    var style=t==='none'?'background:#faf9f5;color:#c9c7c0;border:1px solid #e5e2da':'background:'+colors[t]+';color:#fff';
+    h+='<span class="cal-cell" style="'+style+'">'+i+'</span>';
+  }
+  g.innerHTML=h;
+})();
+</script>
+</body>
+</html>
